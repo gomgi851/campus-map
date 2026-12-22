@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image"><!--/meta-->
 <link rel="icon" href="brand.svg">
 <link rel="preload" href="pretendard.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -81,17 +81,17 @@
     <button id="ulleung" hidden aria-label="울릉도와 독도로 이동"></button>
   </main>
   <section id="stats" hidden aria-label="학교별 전공 성적 분포">
-    <div class="statsTitle"><div><h1>전공 성적 분포</h1></div></div>
+    <h1 class="sr">전공 성적 분포</h1>
     <div id="gradeFilters"></div>
     <div class="above"><h2>대학 <span id="numGrades"></span></h2><div class="legend"></div></div>
     <div class="scroller"><div id="table"></div></div>
   </section>
   <section id="compare" hidden aria-label="비교">
-    <div class="statsTitle cTitle"><h1>비교</h1><div id="cBar">
-        <button class="link" id="cShare" data-share><svg><use href="#share"/></svg><span>공유</span></button>
+    <h1 class="sr">비교</h1>
+    <div class="cTitle"><div id="cMode" role="group" aria-label="비교 방식"><button data-all="0">둘이 비교</button><button data-all="1">학과별 전체 대학</button></div><div id="cBar">
+        <button class="link" id="cShare" aria-label="공유" data-share><svg><use href="#share"/></svg><span>공유</span></button>
         <button class="iconbutton" id="cReset" title="초기화" aria-label="초기화"><svg><use href="#reset"/></svg></button>
       </div></div>
-    <div id="cMode" role="group" aria-label="비교 방식"><button data-all="0">둘이 비교</button><button data-all="1">학과별 전체 대학</button></div>
     <div id="pair"><div id="versus"></div><div id="duel" aria-live="polite"></div></div>
     <div id="every" hidden>
       <div id="eTop"><div class="searchbox"><svg><use href="#search"/></svg><input id="fQuery" type="search" placeholder="학과 검색" aria-label="학과 검색" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>
@@ -117,5 +117,5 @@
     <p>지도: <a href="https://sgis.kostat.go.kr" target="_blank" rel="noopener">통계청 SGIS</a> 행정동 경계(공공누리 제1유형)를 <a href="https://github.com/vuski/admdongkor" target="_blank" rel="noopener">vuski/admdongkor</a>가 가공(<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)한 자료를 병합·단순화했습니다.</p>
   </div>
 </dialog>
-<script src="regions.js?v=17"></script><script src="districts.js?v=17"></script><script src="campuses.js?v=17"></script><script src="grades.js?v=17"></script><script src="map.js?v=17"></script><script src="compare.js?v=17"></script>
+<script src="regions.js?v=18"></script><script src="districts.js?v=18"></script><script src="campuses.js?v=18"></script><script src="grades.js?v=18"></script><script src="map.js?v=18"></script><script src="compare.js?v=18"></script>
 </body></html>
