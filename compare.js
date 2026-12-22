@@ -1,109 +1,169 @@
 'use strict';
-/* ---------- 비교 탭 ---------- */
-const K={mode:'school',schools:[],fields:[],picks:[],area:'',order:1,level:0};
-let CD=null,cdWait=null;
-window.COMPARE=d=>{CD=d;d.rows.forEach((r,i)=>{r.i=i;r.t=span(r[3],0,13);r.c=C.get(r[0]);r.key=[r.c.name,r[1],r[2],...r[4].slice(0,1).map(f=>d.fields[f][0]+' '+d.fields[f][2])].join(' ').toLowerCase()})};
+/* ---------- 비교 탭: 왼쪽과 오른쪽에 하나씩 ---------- */
+// two: [왼쪽, 오른쪽]. 숫자는 학과(CD.rows 번호), 문자열은 대학 전체(대학 id). half: 학과를 고르기 전에 먼저 고른 대학
+const K={two:[null,null],half:[null,null]};
+let CD=null,cdWait=null,ready=false;
+window.COMPARE=d=>{CD=d;d.rows.forEach((r,i)=>{r.i=i;r.h=rowKey(r[0],r);r.t=span(r[3],0,13);r.c=C.get(r[0]);r.dept=[r[1],r[2],...r[4].slice(0,1).map(f=>d.fields[f][0]+' '+d.fields[f][2])].join(' ').toLowerCase();r.key=r.c.name.toLowerCase()+' '+r.dept})};
 function loadCompare(){
   if(CD)return Promise.resolve();
-  return cdWait||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='compare-data.js?v=9';s.onload=ok;s.onerror=()=>{cdWait=null;s.remove();no()};document.head.append(s)});
+  return cdWait||=new Promise((ok,no)=>{const s=document.createElement('script');s.src=ROOT+'compare-data.js?v=11';s.onload=ok;s.onerror=()=>{cdWait=null;s.remove();no()};document.head.append(s)});
 }
-const cQ=$('#cQuery'),hints=$('#hints'),cBody=$('#cBody');
-$('#cOrder').innerHTML='<option value="1">A+ 높은순</option><option value="3">A+·A0·A- 총합순</option><option value="0">가나다순</option>';
-$('#cArea').innerHTML=`<option value="">전국</option><option value="*">인서울 주요대학</option>${GROUPS.map(g=>`<option value="*${g}">${g}</option>`).join('')}${REGIONS.map(r=>`<option>${r.r}</option>`).join('')}`;
-const inArea=c=>!K.area||(K.area[0]==='*'?c.group&&(K.area==='*'||c.group===K.area.slice(1)):c.region===K.area);
-const by=(n,name)=>(a,b)=>n?span(b.k,0,n)/b.t-span(a.k,0,n)/a.t||b.t-a.t:ko(name(a),name(b));
+const versus=$('#versus');
+const asSchool=id=>{const c=C.get(id),g=G.get(id);return {id,c,title:c.name,sub:'대학 전체',k:g.counts,t:g.total}};
+const asDept=i=>{const r=CD.rows[i];return {id:i,c:r.c,title:r[1],sub:r.c.name,k:r[3],t:r.t}};
 
-const row=(o,on)=>`<div class="gRow cRow${on?' picked':''}"><button data-${o.kind}="${o.id}" aria-pressed="${on}" aria-label="${esc(o.title+' '+o.sub)} ${on?'빼기':'비교에 추가'}"><div class="who">${logo(o.c)}<div><b>${esc(o.title)}</b><small>${esc(o.sub)}</small></div></div>${bar(o.k,o.title)}<span class="num key">${pct(o.k[0],o.t)}%</span><span class="num">${pct(span(o.k,0,3),o.t)}%</span><span class="num">${o.t.toLocaleString()}</span>${icon(on?'close':'plus')}</button></div>`;
-const head=n=>`<div class="gHead"><span>${n}</span><span></span><span>A+</span><span>A 총합</span><span>성적 건수</span><span></span></div>`;
-const table=l=>`<div class="wideTable"><table class="grid13"><thead><tr><th></th>${NAMES.map((n,i)=>`<th scope="col" style="border-bottom-color:var(--g${i})">${n}</th>`).join('')}</tr></thead><tbody>${l.map(o=>`<tr><th scope="row">${esc(o.title)}${o.kind==='dept'?`<small>${esc(o.c.name)}</small>`:''}</th>${o.k.map(v=>`<td>${v?pct(v,o.t)+'%':'-'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-const asSchool=id=>{const c=C.get(id),g=G.get(id);return {kind:'school',id,c,title:c.name,sub:c.region,k:g.counts,t:g.total}};
-const asDept=r=>({kind:'dept',id:r.i,c:r.c,title:r[1],sub:[r.c.name,r[5]===1&&'초등',r[2]].filter(Boolean).join(' · '),k:r[3],t:r.t});
+const as=v=>typeof v==='number'?asDept(v):asSchool(v);
 
-function drawCompare(){
-  const dept=K.mode==='dept';
-  document.querySelectorAll('#cMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===K.mode));
-  cQ.placeholder=dept?'학과 또는 계열 검색':'대학 검색';cQ.setAttribute('aria-label',cQ.placeholder);
-  $('#cOrder').value=K.order;$('#cArea').value=K.area;
-  const any=dept?K.fields.length||K.picks.length:K.schools.length;
-  $('#cOrder').hidden=$('#cReset').hidden=!any;$('#cArea').hidden=!dept||!K.fields.length;
-  $('#cLegend').hidden=!any;$('#chips').innerHTML='';$('#cLevel').hidden=true;
-  if(!dept){
-    $('#chips').innerHTML=GROUPS.map(g=>{const on=groupIds(g).every(i=>K.schools.includes(i));return `<button class="chip${on?' on':''}" data-group="${g}" aria-pressed="${on}">${g}</button>`}).join('');
-    const l=K.schools.map(asSchool).sort(by(K.order,o=>o.title));
-    cBody.innerHTML=l.length?head('대학')+l.map(o=>row(o,true)).join('')+table(l):'';
-    return;
+/* 한쪽 칸 */
+function slot(n){
+  const v=K.two[n],side=n?'오른쪽':'왼쪽';
+  if(v!==null){
+    const o=as(v);
+    return `<div class="slot full" data-n="${n}"><button class="iconbutton" data-empty="${n}" aria-label="${side} 빼기">${icon('close')}</button>${logo(o.c)}<h2>${esc(o.title)}</h2><p>${esc(o.sub)}</p></div>`;
   }
+  const h=K.half[n]?C.get(K.half[n]):null,ph=h?'학과 검색':'대학 검색';
+  return `<div class="slot" data-n="${n}">${h?`<button class="iconbutton" data-empty="${n}" aria-label="${side} 대학 바꾸기">${icon('close')}</button>${logo(h)}<h2>${esc(h.name)}</h2>`:`<button class="plus" tabindex="-1" aria-hidden="true">${icon('plus')}</button>`}
+    <div class="searchbox">${icon('search')}<input type="search" data-n="${n}" placeholder="${ph}" aria-label="${side} ${ph}" autocomplete="off" spellcheck="false" enterkeyhint="search"></div><div class="hints" role="listbox" hidden></div></div>`;
+}
+/* 가운데에서 양쪽으로 뻗는 막대 */
+function duel(a,b){
+  const p=(o,x,y)=>span(o.k,x,y)/o.t*100,f=v=>v.toFixed(1)+'%';
+  const big=(name,x,y)=>`<b class="${x>=y?'win':''}">${f(x)}</b><span>${name}</span><b class="${y>=x?'win':''}">${f(y)}</b>`;
+  const list=NAMES.map((n,i)=>({n,i,x:p(a,i,i+1),y:p(b,i,i+1)})).filter(o=>o.x||o.y),max=Math.max(...list.flatMap(o=>[o.x,o.y]));
+  return `<div class="score">${big('A+',p(a,0,1),p(b,0,1))}${big('A 총합',p(a,0,3),p(b,0,3))}</div><div class="wings">${list.map(o=>`<div><b class="${o.x>o.y?'win':''}">${o.x?f(o.x):'-'}</b><i><u style="width:${o.x/max*100}%;background:var(--g${o.i})"></u></i><span>${o.n}</span><i><u style="width:${o.y/max*100}%;background:var(--g${o.i})"></u></i><b class="${o.y>o.x?'win':''}">${o.y?f(o.y):'-'}</b></div>`).join('')}</div><div class="score count"><b>${a.t.toLocaleString()}</b><span>성적 건수</span><b>${b.t.toLocaleString()}</b></div>`;
+}
+function drawCompare(focus){
+  sync();
   if(!CD){
-    cBody.innerHTML='';
-    loadCompare().then(()=>{if(K.mode==='dept')drawCompare()}).catch(()=>{cBody.innerHTML='<p class="empty">불러오지 못했습니다</p>'});
+    versus.innerHTML='';$('#cShare').hidden=true;
+    loadCompare().then(()=>drawCompare()).catch(()=>{$('#duel').innerHTML='<p class="empty">불러오지 못했습니다</p>'});
     return;
   }
-  if(!any){
-    const m=new Map();CD.fields.forEach((f,i)=>m.has(f[1])?m.get(f[1]).push(i):m.set(f[1],[i]));
-    cBody.innerHTML='<div class="fieldList">'+[...m].map(([g,l])=>`<section><h2>${esc(g)}</h2><div>${l.map(i=>`<button class="chip" data-field="${i}">${esc(CD.fields[i][0])}</button>`).join('')}</div></section>`).join('')+'</div>';
-    return;
-  }
-  const near=[...new Set([...K.picks.flatMap(i=>CD.rows[i][4].slice(0,1)),...K.fields.flatMap(i=>CD.fields[i][3])])].filter(i=>!K.fields.includes(i)).slice(0,5);
-  $('#chips').innerHTML=K.fields.map(i=>`<button class="chip on" data-field="${i}" aria-label="${esc(CD.fields[i][0])} 빼기">${esc(CD.fields[i][0])}${icon('close')}</button>`).join('')+near.map(i=>`<button class="chip add" data-field="${i}" aria-label="${esc(CD.fields[i][0])} 추가">${icon('plus')}${esc(CD.fields[i][0])}</button>`).join('');
-  const set=new Set(K.fields),pick=new Set(K.picks);
-  let rest=CD.rows.filter(r=>!pick.has(r.i)&&r[4].some(f=>set.has(f))&&inArea(r.c));
-  const two=rest.some(r=>r[5]===1)&&rest.some(r=>r[5]===2);
-  $('#cLevel').hidden=!two&&!K.level;$('#cLevel').value=K.level;
-  if(K.level)rest=rest.filter(r=>r[5]===K.level);
-  const cmp=by(K.order,o=>o.title+' '+o.c.name),top=K.picks.map(i=>asDept(CD.rows[i])).sort(cmp),list=rest.map(asDept).sort(cmp);
-  cBody.innerHTML=(top.length?head('선택한 학과')+top.map(o=>row(o,true)).join('')+(top.length>1?table(top):''):'')+
-    (K.fields.length?`<div class="above"><h2>학과 <span class="blue">${list.length.toLocaleString()}</span></h2></div>`+(list.length?head('학과')+list.map(o=>row(o,false)).join(''):'<p class="empty">결과 없음</p>'):'');
+  const [a,b]=K.two;
+  $('#cShare').hidden=$('#cReset').hidden=a===null&&b===null;
+  versus.innerHTML=slot(0)+'<span class="vs" aria-hidden="true">VS</span>'+slot(1);
+  $('#duel').innerHTML=a!==null&&b!==null?duel(as(a),as(b)):'';
+  const i=focus!==undefined&&versus.querySelector(`input[data-n="${focus}"]`);
+  if(i){i.focus({preventScroll:true});suggest(i)}
 }
-const groupIds=g=>CAMPUSES.filter(c=>c.group===g&&G.has(c.id)).map(c=>c.id);
-const flip=(a,v)=>{const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)};
+/* 이미 있으면 빼고, 빈칸이 있으면 채우고, 둘 다 찼으면 오른쪽을 바꾼다 */
+function put(v){const i=K.two.indexOf(v);if(i>=0)K.two[i]=null;else{const e=K.two.indexOf(null),n=e<0?1:e;K.two[n]=v;K.half[n]=null}}
 
 /* 검색 제안 */
 let at=-1;
-function suggest(){
-  const q=cQ.value.trim().toLowerCase();at=-1;
-  if(!q){hints.hidden=true;return}
+const schoolHint=c=>`<button role="option" data-school="${c.id}">${logo(c)}<div><b>${esc(c.name)}</b><small>${esc(c.region)}</small></div></button>`;
+const deptHint=(r,own)=>`<button role="option" data-dept="${r.i}">${own?'':logo(r.c)}<div><b>${esc(r[1])}</b><small>${esc([!own&&r.c.name,r[2]].filter(Boolean).join(' · '))}</small></div></button>`;
+// '건축공학과'로 찾아도 '건축공학부'가 나오도록 끝말을 떼고 찾는다
+const stem=x=>[/(학[과부]|전공)$/,/[과부]$/].map(e=>x.replace(e,'')).find(y=>y!==x&&y.length>1)||x;
+function suggest(input){
+  const n=+input.dataset.n,box=input.closest('.slot').querySelector('.hints'),q=input.value.trim().toLowerCase(),half=K.half[n];
+  document.querySelectorAll('.hints').forEach(b=>b.hidden=b!==box);at=-1;
+  const w=q.split(/\s+/).filter(Boolean),st=w.map(stem),last=w.at(-1)||'',lastS=st.at(-1)||'';
+  const rank=r=>{const t=r[1].toLowerCase();return t.startsWith(last)?0:t.includes(last)?1:t.startsWith(lastS+'학')?2:t.startsWith(lastS)?3:t.includes(lastS)?4:5};
   let html='';
-  if(K.mode==='school'){
-    html=CAMPUSES.filter(c=>G.has(c.id)&&!K.schools.includes(c.id)&&(c.name+' '+c.region+' '+c.city).toLowerCase().includes(q)).sort((a,b)=>b.name.startsWith(cQ.value.trim())-a.name.startsWith(cQ.value.trim())||ko(a.name,b.name)).slice(0,30)
-      .map(c=>`<button role="option" data-school="${c.id}">${logo(c)}<div><b>${esc(c.name)}</b><small>${esc(c.region)}</small></div></button>`).join('');
-  }else if(CD){
-    const w=q.split(/\s+/),hit=f=>f[0].toLowerCase().includes(q)||f[2].toLowerCase().split(' ').some(a=>a&&(a.startsWith(q)||q.startsWith(a)&&q.length-a.length<=2));
-    html=CD.fields.map((f,i)=>[f,i]).filter(([f,i])=>!K.fields.includes(i)&&hit(f)).slice(0,5).map(([f,i])=>`<button role="option" class="fieldHint" data-field="${i}"><div><b>${esc(f[0])}</b><small>${esc(f[1])} 계열</small></div></button>`).join('');
-    // '건축공학과'로 찾아도 '건축공학부'가 나오도록 끝말을 떼고 찾는다
-    const stem=x=>[/(학[과부]|전공)$/,/[과부]$/].map(e=>x.replace(e,'')).find(y=>y!==x&&y.length>1)||x,st=w.map(stem);
-    const last=w.at(-1),lastS=st.at(-1),rank=r=>{const n=r[1].toLowerCase();return n.startsWith(last)?0:n.includes(last)?1:n.startsWith(lastS+'학')?2:n.startsWith(lastS)?3:n.includes(lastS)?4:5};
-    html+=CD.rows.filter(r=>!K.picks.includes(r.i)&&st.every(x=>r.key.includes(x))).map(r=>[rank(r),r]).sort((a,b)=>a[0]-b[0]).slice(0,40)
-      .map(([,r])=>`<button role="option" data-dept="${r.i}">${logo(r.c)}<div><b>${esc(r[1])}</b><small>${esc([r.c.name,r[2]].filter(Boolean).join(' · '))}</small></div></button>`).join('');
+  if(half)html=(q||K.two.includes(half)?'':`<button role="option" class="whole" data-whole="${half}"><div><b>대학 전체</b></div></button>`)+CD.rows.filter(r=>r[0]===half&&!K.two.includes(r.i)&&st.every(x=>r.dept.includes(x))).sort((a,b)=>rank(a)-rank(b)||ko(a[1],b[1])).map(r=>deptHint(r,true)).join('');
+  else{
+    const pool=CAMPUSES.filter(c=>G.has(c.id));
+    const list=q?pool.filter(c=>c.name.toLowerCase().includes(q)).sort((a,b)=>b.name.toLowerCase().startsWith(q)-a.name.toLowerCase().startsWith(q)||ko(a.name,b.name)).slice(0,12)
+      :GROUPS.flatMap(g=>pool.filter(c=>c.group===g));
+    html=list.map(schoolHint).join('');
+    if(q)html+=CD.rows.filter(r=>!K.two.includes(r.i)&&st.every(x=>r.key.includes(x))).map(r=>[rank(r),r]).sort((a,b)=>a[0]-b[0]).slice(0,40).map(([,r])=>deptHint(r)).join('');
   }
-  hints.innerHTML=html||'<p class="empty">검색 결과 없음</p>';hints.hidden=false;hints.scrollTop=0;
+  box.innerHTML=html||'<p class="empty">검색 결과 없음</p>';box.hidden=false;box.scrollTop=0;
 }
-function act(b){
+function choose(b,n){
   const d=b.dataset;
-  if(d.school)flip(K.schools,d.school);
-  else if(d.group){const ids=groupIds(d.group);K.schools=ids.every(i=>K.schools.includes(i))?K.schools.filter(i=>!ids.includes(i)):[...new Set([...K.schools,...ids])]}
-  else if(d.field){flip(K.fields,+d.field);K.level=0}
-  else if(d.dept)flip(K.picks,+d.dept);
-  else return;
-  drawCompare();
+  if(d.school){K.half[n]=d.school;return drawCompare(n)}
+  K.two[n]=d.whole||+d.dept;K.half[n]=null;
+  drawCompare(K.two[1-n]===null&&wide()?1-n:undefined);
 }
-cQ.oninput=()=>K.mode==='dept'&&!CD?loadCompare().then(suggest,()=>{}):suggest();
-cQ.onfocus=suggest;
-cQ.onkeydown=e=>{
-  const l=[...hints.querySelectorAll('button')];
-  if(e.key==='Escape'){e.stopPropagation();hints.hidden=true}
-  else if((e.key==='ArrowDown'||e.key==='ArrowUp')&&l.length&&!hints.hidden){e.preventDefault();at=(at+(e.key==='ArrowDown'?1:-1)+l.length)%l.length;l.forEach((b,i)=>b.setAttribute('aria-selected',i===at));l[at].scrollIntoView({block:'nearest'})}
-  else if(e.key==='Enter'&&!e.isComposing&&l.length&&!hints.hidden){e.preventDefault();choose(l[Math.max(at,0)])}
-};
-const choose=b=>{cQ.value='';hints.hidden=true;act(b)};
-hints.onmousedown=e=>e.preventDefault();
-hints.onclick=e=>{const b=e.target.closest('button');if(b)choose(b)};
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#cSearch'))hints.hidden=true});
-cBody.onclick=$('#chips').onclick=e=>{const b=e.target.closest('button');if(b){const f=b.dataset.field&&cBody.contains(b);act(b);if(f)$('#compare').scrollTop=0}};
-$('#cMode').onclick=e=>{const b=e.target.closest('button');if(b){K.mode=b.dataset.mode;cQ.value='';hints.hidden=true;drawCompare()}};
-$('#cOrder').onchange=e=>{K.order=+e.target.value;drawCompare()};
-$('#cArea').onchange=e=>{K.area=e.target.value;drawCompare()};
-$('#cLevel').onchange=e=>{K.level=+e.target.value;drawCompare()};
-$('#cReset').onclick=()=>{if(K.mode==='school')K.schools=[];else Object.assign(K,{fields:[],picks:[],area:'',level:0});drawCompare();$('#compare').scrollTop=0};
-$('#cLegend').innerHTML=legend();
+versus.addEventListener('input',e=>{if(e.target.matches('input'))suggest(e.target)});
+versus.addEventListener('focusin',e=>{if(e.target.matches('input'))suggest(e.target)});
+versus.addEventListener('mousedown',e=>{if(e.target.closest('.hints'))e.preventDefault()});
+versus.addEventListener('keydown',e=>{
+  if(!e.target.matches('input'))return;
+  const box=e.target.closest('.slot').querySelector('.hints'),l=[...box.querySelectorAll('button')];
+  if(e.key==='Escape'){e.stopPropagation();box.hidden=true}
+  else if((e.key==='ArrowDown'||e.key==='ArrowUp')&&l.length&&!box.hidden){e.preventDefault();at=(at+(e.key==='ArrowDown'?1:-1)+l.length)%l.length;l.forEach((b,i)=>b.setAttribute('aria-selected',i===at));l[at].scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'&&!e.isComposing&&l.length&&!box.hidden&&(at>=0||e.target.value.trim())){e.preventDefault();choose(l[Math.max(at,0)],+e.target.dataset.n)}
+});
+versus.addEventListener('click',e=>{
+  const s=e.target.closest('.slot');if(!s)return;const n=+s.dataset.n,b=e.target.closest('.hints button'),x=e.target.closest('[data-empty]');
+  if(b)return choose(b,n);
+  if(x){K.two[n]=null;K.half[n]=null;return drawCompare(n)}
+  const i=s.querySelector('input');if(i&&!e.target.closest('.hints')){i.focus();if(s.querySelector('.hints').hidden)suggest(i)}
+});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.slot'))document.querySelectorAll('.hints').forEach(b=>b.hidden=true)});
+$('#cReset').onclick=()=>{K.two=[null,null];K.half=[null,null];drawCompare()};
 $('#navcompare').onclick=()=>S.tab!=='compare'&&tab('compare');
-function compareSchool(id){K.mode='school';if(!K.schools.includes(id))K.schools.push(id);tab('compare')}
+
+/* ---------- 담기 ---------- */
+// 학교별 파일의 학과와 비교 자료의 학과를 잇는 열쇠. 공유 주소에도 쓰므로 바꾸지 않는다
+function rowKey(id,r){
+  let h=2166136261;const s=(r[0]===id?r[1]+'|'+r[2]:r[0]+'|'+r[1]).normalize('NFKC').replace(/[・ㆍ‧]/g,'·').replace(/\s+/g,' ');
+  for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);
+  return C.get(id).slug+'.'+(h>>>0).toString(36);
+}
+const picked=key=>!!CD&&K.two.some(i=>typeof i==='number'&&CD.rows[i].h===key);
+function addBtn(key,name){const on=picked(key);return `<button class="pickBtn" data-pick="${key}" aria-pressed="${on}" aria-label="${esc(name)} 비교에 담기">${icon(on?'check':'plus')}</button>`}
+function schoolBtn(id){const on=K.two.includes(id);return `<button class="link" data-put="${id}" aria-pressed="${on}">${icon(on?'check':'plus')}<span>${on?'담음':'비교 담기'}</span></button>`}
+function drawTray(){
+  const a=K.two,show=a.some(v=>v!==null)&&S.tab!=='compare',t=$('#tray');
+  t.hidden=!show;$('#app').classList.toggle('hasTray',!!show);
+  document.querySelectorAll('[data-pick]').forEach(b=>{const on=picked(b.dataset.pick);if(b.getAttribute('aria-pressed')!==String(on)){b.setAttribute('aria-pressed',on);b.innerHTML=icon(on?'check':'plus')}});
+  document.querySelectorAll('[data-put]').forEach(b=>{if(b.getAttribute('aria-pressed')!==String(K.two.includes(b.dataset.put)))b.outerHTML=schoolBtn(b.dataset.put)});
+  if(!show)return;
+  const cell=(v,n)=>{if(v===null)return `<span class="hole">${icon('plus')}</span>`;const o=as(v);
+    return `<button data-drop="${n}" aria-label="${esc(o.title)} 빼기">${logo(o.c)}<span><b>${esc(o.title)}</b><small>${esc(o.sub)}</small></span>${icon('close')}</button>`};
+  t.innerHTML=cell(a[0],0)+'<em>VS</em>'+cell(a[1],1)+'<button id="goCompare">비교</button>';
+}
+document.addEventListener('click',async e=>{
+  const p=e.target.closest('[data-pick]'),s=e.target.closest('[data-put]'),x=e.target.closest('[data-drop]'),h=e.target.closest('[data-share]');
+  if(p){
+    try{await loadCompare()}catch{return}
+    const r=CD.rows.find(r=>r.h===p.dataset.pick);if(r){put(r.i);drawTray()}
+  }else if(s){put(s.dataset.put);drawTray()}
+  else if(x){K.two[+x.dataset.drop]=null;drawTray()}
+  else if(e.target.closest('#goCompare')){tab('compare');$('#compare').scrollTop=0}
+  else if(h){
+    route();const url=location.href,say=t=>{const o=h.querySelector('span');o.textContent=t;setTimeout(()=>o.textContent='공유',1600)};
+    if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:document.title,url})}catch{}return}
+    try{await navigator.clipboard.writeText(url);say('복사됨')}catch{prompt('링크',url)}
+  }
+});
+
+/* ---------- 주소 ---------- */
+let queued=false,place0='';
+function sync(){if(!queued){queued=true;queueMicrotask(()=>{queued=false;if(ready)route()})}}
+function address(){
+  if(S.tab==='map')return S.sel?[`u/${C.get(S.sel).slug}/`,C.get(S.sel).name]:['',''];
+  if(S.tab==='grades')return ['grades/','전공 성적 분포'];
+  const a=K.two,id=v=>v===null?'':typeof v==='number'?CD.rows[v].h:C.get(v).slug;
+  const names=a.filter(v=>v!==null).map(v=>typeof v==='number'?CD.rows[v].c.name+' '+CD.rows[v][1]:C.get(v).name);
+  return ['compare/'+(names.length?'?d='+a.map(id).join(','):''),names.length>1?names.join(' vs '):'비교'];
+}
+function route(){
+  drawTray();
+  const [p,t]=address(),url=ROOT+p,where=p.split('?')[0];
+  document.title=t?t+' | 캠퍼스맵':'캠퍼스맵 | 전국 대학 지도';
+  if(url!==location.href)history[where===place0?'replaceState':'pushState'](null,'',url);
+  place0=where;
+}
+async function restore(){
+  ready=false;
+  const p=location.href.startsWith(ROOT)?location.href.slice(ROOT.length).split(/[?#]/)[0].replace(/index\.html$/,''):'',q=new URLSearchParams(location.search);
+  const u=p.match(/^u\/([^/]+)/),c=u&&CAMPUSES.find(c=>c.slug===u[1]);
+  if(p==='compare/'){
+    const v=(q.get('d')||'').split(',');K.half=[null,null];
+    let ok=true;if(v.some(x=>x.includes('.')))try{await loadCompare()}catch{ok=false}
+    if(ok)K.two=[0,1].map(i=>{const x=v[i]||'';if(x.includes('.')){const k=CD.rows.findIndex(r=>r.h===x);return k<0?null:k}return CAMPUSES.find(c=>c.slug===x&&G.has(c.id))?.id??null});
+    tab('compare');
+  }
+  else if(p==='grades/')tab('grades');
+  else if(c)select(c.id);
+  else{if(S.tab!=='map')tab('map');if(S.sel)closeDetail()}
+  place0=p;ready=!(p==='compare/'&&q.has('d')&&!CD&&K.two.every(v=>v===null));if(ready)sync();
+}
+size();update();fit(true);
+addEventListener('popstate',restore);
+restore();

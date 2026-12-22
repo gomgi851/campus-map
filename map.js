@@ -1,4 +1,5 @@
 'use strict';
+const ROOT=new URL('.',document.currentScript.src).href;
 const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const icon=n=>`<svg aria-hidden="true"><use href="#${n}"/></svg>`;
@@ -16,7 +17,7 @@ const ORDERS={name:'가나다순',aplus:'A+ 높은순',a:'A+·A0·A- 총합순'}
 const S={tab:'map',q:'',region:'',major:false,group:'',order:'name',gOrder:'aplus',sel:null,open:null};
 
 /* ---------- 공통 조각 ---------- */
-const logo=c=>`<div class="logo">${c&&c.logo?`<img src="logos/${c.logo}" alt="" loading="lazy" draggable="false">`:esc((c?c.name:'?')[0])}</div>`;
+const logo=c=>`<div class="logo">${c&&c.logo?`<img src="${ROOT}logos/${c.logo}" alt="" loading="lazy" draggable="false">`:esc((c?c.name:'?')[0])}</div>`;
 const bar=(c,name)=>{const t=span(c,0,13);return `<span class="bar" role="img" data-n="${esc(name)}" data-t="${t}" aria-label="${esc(name)} ${BANDS.map(([n,a,b])=>n+' '+pct(span(c,a,b),t)+'%').join(', ')}">${c.map((v,i)=>v?`<i data-g="${i}" data-v="${v}" style="flex-grow:${v};background:var(--g${i})"></i>`:'').join('')}</span>`};
 const legend=(used)=>NAMES.map((n,i)=>!used||used[i]?`<span><i style="background:var(--g${i})"></i>${n}</span>`:'').join('');
 const ratioA=(g,n)=>g?span(g.counts,0,n)/g.total:-1;
@@ -39,21 +40,21 @@ window.DEPT=(id,d)=>deptData.set(id,{...d,rows:d.rows.filter(r=>span(r[3],0,13)>
 function loadDept(id){
   if(deptData.has(id))return Promise.resolve(deptData.get(id));
   if(!waiting.has(id))waiting.set(id,new Promise((ok,no)=>{
-    const s=document.createElement('script');s.src=`departments/${id}.js`;
+    const s=document.createElement('script');s.src=`${ROOT}departments/${id}.js`;
     s.onload=()=>ok(deptData.get(id));s.onerror=()=>{waiting.delete(id);s.remove();no(new Error('load'))};
     document.head.append(s);
   }));
   return waiting.get(id);
 }
 const deptTools=(n,extra='')=>`<div class="dTools"><h3>학과 <span>${n}</span></h3><input type="search" placeholder="학과 검색" aria-label="학과 검색"><select aria-label="정렬"><option value="1">A+ 높은순</option><option value="3">A+·A0·A- 총합순</option><option value="0">가나다순</option></select>${extra}</div>`;
-function deptChart(root,rows){
+function deptChart(root,rows,id){
   const box=root.querySelector('.depts'),input=root.querySelector('.dTools input'),sel=root.querySelector('.dTools select');
   const draw=()=>{
     const n=+sel.value,q=input.value.trim().toLowerCase(),k=n||1;
     const list=rows.map(r=>({r,t:span(r[3],0,13)})).map(o=>({...o,v:span(o.r[3],0,k)/o.t,a:span(o.r[3],0,3)/o.t})).filter(o=>!q||(o.r[0]+o.r[1]).toLowerCase().includes(q));
     list.sort((a,b)=>n?b.v-a.v||b.t-a.t:ko(a.r[0],b.r[0]));
-    box.innerHTML=list.length?`<div class="axis"><span></span><div><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div><span>A 총합</span></div>`+
-      list.map(o=>`<div class="dept"><span>${esc(o.r[0])}${o.r[1]||o.t<30?`<small>${esc([o.r[1],o.t<30?o.t+'건':''].filter(Boolean).join(' · '))}</small>`:''}</span>${bar(o.r[3],o.r[0])}<b>${(o.a*100).toFixed(1)}%</b></div>`).join(''):'<p class="empty">검색 결과 없음</p>';
+    box.innerHTML=list.length?`<div class="axis"><span></span><div><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div><span>A 총합</span><span></span></div>`+
+      list.map(o=>`<div class="dept"><span>${esc(o.r[0])}${o.r[1]||o.t<30?`<small>${esc([o.r[1],o.t<30?o.t+'건':''].filter(Boolean).join(' · '))}</small>`:''}</span>${bar(o.r[3],o.r[0])}<b>${(o.a*100).toFixed(1)}%</b>${C.has(id)?addBtn(rowKey(id,o.r),o.r[0]):''}</div>`).join(''):'<p class="empty">검색 결과 없음</p>';
     box.scrollTop=0;
   };
   input.oninput=draw;sel.onchange=draw;draw();
@@ -242,12 +243,12 @@ function select(id){
   if(!match(c)||mode()==='all'){Object.assign(S,{q:'',major:false,group:'',region:c.region});moved=true}
   S.sel=id;$('#results').classList.remove('up');$('#sheetBtn').setAttribute('aria-expanded',false);
   const g=G.get(id),d=$('#detail');d.hidden=false;
-  d.innerHTML=`<div class="dHead">${logo(c)}<div><h2>${esc(c.name)}</h2><p>${esc(c.owner+' · '+c.sub)}<br>${esc(c.address)}</p></div>${g?`<button class="link" data-compare="${id}">비교</button>`:''}<button class="iconbutton" data-close aria-label="닫기">${icon('close')}</button></div>`+
+  d.innerHTML=`<div class="dHead">${logo(c)}<div><h2>${esc(c.name)}</h2><p>${esc(c.owner+' · '+c.sub)}<br>${esc(c.address)}</p></div><button class="iconbutton" data-close aria-label="닫기">${icon('close')}</button></div><div class="acts">${g?schoolBtn(id):''}<button class="link" data-share>${icon('share')}<span>공유</span></button></div>`+
    (g?`<div class="stack">${bar(g.counts,c.name)}<div class="sum">${BANDS.map(([n,a,b,i])=>`<span><i style="background:var(--g${i})"></i>${n}<b>${pct(span(g.counts,a,b),g.total)}%</b></span>`).join('')}</div><p class="src">2025년 1학기 · 출처 <a href="https://www.academyinfo.go.kr/" target="_blank" rel="noopener">대학알리미</a></p></div>${deptTools('')}<div class="legend">${legend(g.counts)}</div><div class="depts"></div>`:'<p class="empty">2025년 1학기 성적 없음</p>');
   loadDept(id).then(x=>{
     if(S.sel!==id)return;
-    if(x.web&&!d.querySelector('a.link'))d.querySelector('.dHead>.link,[data-close]').insertAdjacentHTML('beforebegin',`<a class="link" href="${esc(x.web)}" target="_blank" rel="noopener">홈페이지</a>`);
-    if(g){d.querySelector('h3 span').textContent=x.rows.length;deptChart(d,x.rows)}
+    if(x.web&&!d.querySelector('a.link'))d.querySelector('.acts').insertAdjacentHTML('beforeend',`<a class="link" href="${esc(x.web)}" target="_blank" rel="noopener">홈페이지</a>`);
+    if(g){d.querySelector('h3 span').textContent=x.rows.length;deptChart(d,x.rows,id)}
   }).catch(()=>{const b=d.querySelector('.depts');if(b&&S.sel===id)b.innerHTML='<p class="empty">불러오지 못했습니다</p>'});
   if(moved)update(true);
   else{
@@ -255,9 +256,10 @@ function select(id){
     const x=sx(c.xy[0]),y=sy(c.xy[1]),r=W-covered();
     if(x<60||x>r-60||y<90||y>H-70)go(c.xy[0]+covered()/2/V.k,c.xy[1],V.k);else{if(lay.some(o=>!o.c&&o.ids.includes(c)))layout();render()}
   }
+  sync();
   const row=$(`.school[data-id="${id}"]`);if(row&&wide())row.scrollIntoView({block:'nearest'});
 }
-function closeDetail(){$('#detail').hidden=true;S.sel=null;document.querySelectorAll('.school.on').forEach(e=>e.classList.remove('on'));render()}
+function closeDetail(){$('#detail').hidden=true;S.sel=null;sync();document.querySelectorAll('.school.on').forEach(e=>e.classList.remove('on'));render()}
 
 /* ---------- 성적 탭 ---------- */
 $('#gradeFilters').innerHTML=`<div class="searchbox">${icon('search')}<input id="gQuery" type="search" placeholder="대학 검색" aria-label="대학 검색" autocomplete="off"></div>
@@ -278,8 +280,8 @@ function expand(row){
   const id=row.dataset.g,g=G.get(id);S.open=id;
   row.classList.add('open');row.firstElementChild.setAttribute('aria-expanded',true);
   const m=document.createElement('div');m.className='more';row.append(m);
-  m.innerHTML=`<table class="grid13"><thead><tr>${NAMES.map((n,i)=>`<th scope="col" style="border-bottom-color:var(--g${i})">${n}</th>`).join('')}</tr></thead><tbody><tr>${g.counts.map(v=>`<td>${pct(v,g.total)}%</td>`).join('')}</tr><tr>${g.counts.map(v=>`<td>${v.toLocaleString()}</td>`).join('')}</tr></tbody></table>${deptTools('',C.has(id)?`<button class="link" data-map="${id}">${icon('pin')}지도</button>`:'')}<div class="depts"></div>`;
-  loadDept(id).then(x=>{m.querySelector('h3 span').textContent=x.rows.length;deptChart(m,x.rows)}).catch(()=>{m.querySelector('.depts').innerHTML='<p class="empty">불러오지 못했습니다</p>'});
+  m.innerHTML=`<table class="grid13"><thead><tr>${NAMES.map((n,i)=>`<th scope="col" style="border-bottom-color:var(--g${i})">${n}</th>`).join('')}</tr></thead><tbody><tr>${g.counts.map(v=>`<td>${pct(v,g.total)}%</td>`).join('')}</tr><tr>${g.counts.map(v=>`<td>${v.toLocaleString()}</td>`).join('')}</tr></tbody></table>${deptTools('',C.has(id)?schoolBtn(id)+`<button class="link" data-map="${id}">${icon('pin')}지도</button>`:'')}<div class="depts"></div>`;
+  loadDept(id).then(x=>{m.querySelector('h3 span').textContent=x.rows.length;deptChart(m,x.rows,id)}).catch(()=>{m.querySelector('.depts').innerHTML='<p class="empty">불러오지 못했습니다</p>'});
 }
 $('#table').onclick=e=>{
   const to=e.target.closest('[data-map]');if(to)return select(to.dataset.map);
@@ -291,6 +293,7 @@ $('#table').onclick=e=>{
 
 /* ---------- 상태 갱신 ---------- */
 function update(refit){
+  sync();
   drawFilters();drawList();
   if(S.sel&&!shown.some(c=>c.id===S.sel)){S.sel=null;$('#detail').hidden=true}
   if(S.tab==='grades')return drawGrades();
@@ -346,11 +349,10 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#mainBtn,[data-major]'))toggleMajor();
   else if(e.target.closest('#resetBtn,[data-reset]'))reset();
   else if(e.target.closest('[data-close]'))closeDetail();
-  else if(e.target.closest('[data-compare]'))compareSchool(e.target.closest('[data-compare]').dataset.compare);
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(!menu.hidden)closeMenu(true);else if(!$('#detail').hidden)closeDetail()}
-  if(e.key==='/'&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$({map:'#query',grades:'#gQuery',compare:'#cQuery'}[S.tab]).focus()}
+  if(e.key==='/'&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$({map:'#query',grades:'#gQuery',compare:'#versus input'}[S.tab])?.focus()}
 });
 let typing;const onType=e=>{const v=e.target.value.trim().toLowerCase();clearTimeout(typing);typing=setTimeout(()=>{S.q=v;update(true)},180)};
 $('#query').oninput=$('#gQuery').oninput=onType;
@@ -407,4 +409,3 @@ document.addEventListener('pointermove',e=>{
 });
 function size(){W=stage.clientWidth;H=stage.clientHeight}
 new ResizeObserver(()=>{if(stage.hidden)return;const w=W,h=H;size();if(W&&(w!==W||h!==H))fit(true)}).observe(stage);
-size();update();fit(true);
