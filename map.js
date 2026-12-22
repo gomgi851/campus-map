@@ -12,7 +12,7 @@ const R=new Map(REGIONS.map(r=>[r.r,r]));
 const pct=(a,b)=>(a/b*100).toFixed(1);
 const span=(c,a,b)=>c.slice(a,b).reduce((x,y)=>x+y,0);
 const ko=(a,b)=>a.localeCompare(b,'ko');
-const ORDERS={name:'가나다순',aplus:'A+ 비율순',a:'A 비율순'};
+const ORDERS={name:'가나다순',aplus:'A+ 높은순',a:'A+·A0·A- 총합순'};
 const S={tab:'map',q:'',region:'',major:false,group:'',order:'name',gOrder:'aplus',sel:null,open:null};
 
 /* ---------- 공통 조각 ---------- */
@@ -45,7 +45,7 @@ function loadDept(id){
   }));
   return waiting.get(id);
 }
-const deptTools=(n,extra='')=>`<div class="dTools"><h3>학과 <span>${n}</span></h3><input type="search" placeholder="학과 검색" aria-label="학과 검색"><select aria-label="정렬"><option value="1">A+ 높은순</option><option value="3">A 총합 높은순</option><option value="0">가나다순</option></select>${extra}</div>`;
+const deptTools=(n,extra='')=>`<div class="dTools"><h3>학과 <span>${n}</span></h3><input type="search" placeholder="학과 검색" aria-label="학과 검색"><select aria-label="정렬"><option value="1">A+ 높은순</option><option value="3">A+·A0·A- 총합순</option><option value="0">가나다순</option></select>${extra}</div>`;
 function deptChart(root,rows){
   const box=root.querySelector('.depts'),input=root.querySelector('.dTools input'),sel=root.querySelector('.dTools select');
   const draw=()=>{
@@ -270,7 +270,7 @@ const gName=g=>C.has(g.id)?C.get(g.id).name:g.raw+' (폐교)';
 function drawGrades(){
   const list=GRADES.map(g=>({g,id:g.id,name:gName(g),c:C.get(g.id)})).filter(o=>match(o.c||{name:o.name,region:o.g.region,city:'',address:'',group:''})).sort(sorter(S.gOrder));
   $('#numGrades').textContent=list.length;
-  $('#table').innerHTML=list.length?`<div class="gHead"><span>대학</span><span></span><span>A+</span><span>A 전체</span><span>성적 건수</span><span></span></div>`+list.map(({g,name,c})=>
+  $('#table').innerHTML=list.length?`<div class="gHead"><span>대학</span><span></span><span>A+</span><span>A 총합</span><span>성적 건수</span><span></span></div>`+list.map(({g,name,c})=>
    `<div class="gRow" data-g="${g.id}"><button aria-expanded="false"><div class="who">${logo(c||{name})}<div><b>${esc(name)}</b><small>${esc((c||g).region)}</small></div></div>${bar(g.counts,name)}<span class="num key">${pct(g.counts[0],g.total)}%</span><span class="num">${pct(span(g.counts,0,3),g.total)}%</span><span class="num">${g.total.toLocaleString()}</span>${icon('down')}</button></div>`).join(''):'<p class="empty">검색 결과 없음</p>';
   if(S.open){const r=$(`.gRow[data-g="${S.open}"]`);if(r)expand(r);else S.open=null}
 }
