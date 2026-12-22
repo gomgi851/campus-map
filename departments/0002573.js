@@ -1,0 +1,1 @@
+DEPT("0002573",{"web":"https://www.kduniv.ac.kr","rows":[]});

@@ -1,0 +1,1 @@
+DEPT("0002749",{"web":"https://WWW.KAYA.AC.KR","rows":[]});

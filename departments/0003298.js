@@ -1,0 +1,1 @@
+DEPT("0003298",{"web":"https://www.changwon.ac.kr","rows":[]});

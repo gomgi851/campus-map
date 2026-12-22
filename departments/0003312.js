@@ -1,0 +1,1 @@
+DEPT("0003312",{"web":"https://www.mokpo.ac.kr","rows":[]});

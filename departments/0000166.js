@@ -1,0 +1,1 @@
+DEPT("0000166",{"web":"https://www.inje.ac.kr","rows":[]});
