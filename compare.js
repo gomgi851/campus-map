@@ -54,8 +54,8 @@ function put(v){const i=K.two.indexOf(v);if(i>=0)K.two[i]=null;else{const e=K.tw
 
 /* 한 계열을 모든 대학에서 */
 $('#cOrder').innerHTML='<option value="1">A+ 높은순</option><option value="3">A+·A0·A- 총합순</option><option value="0">가나다순</option>';
-$('#cArea').innerHTML=`<option value="">전국</option><option value="*">인서울 주요대학</option>${GROUPS.map(g=>`<option value="*${g}">${g}</option>`).join('')}${REGIONS.map(r=>`<option>${r.r}</option>`).join('')}`;
-const inArea=c=>!K.area||(K.area[0]==='*'?c.group&&(K.area==='*'||c.group===K.area.slice(1)):c.region===K.area);
+$('#cArea').innerHTML=`<option value="">전국</option><option value="*">인서울 주요대학</option>${REGIONS.map(r=>`<option>${r.r}</option>`).join('')}`;
+const inArea=c=>!K.area||(K.area==='*'?!!c.group:c.region===K.area);
 const chip=(i,cls,ic)=>`<button class="chip ${cls}" data-field="${i}" aria-pressed="${cls==='on'}">${ic==='plus'?icon(ic):''}${esc(CD.fields[i][0])}${ic==='close'?icon(ic):''}</button>`;
 /* 계열 이름·줄임말, 또는 그 이름의 학과가 속한 계열을 찾는다 */
 function findFields(q){
@@ -111,7 +111,7 @@ function suggest(input){
   else{
     const pool=CAMPUSES.filter(c=>G.has(c.id));
     const list=q?pool.filter(c=>c.name.toLowerCase().includes(q)).sort((a,b)=>b.name.toLowerCase().startsWith(q)-a.name.toLowerCase().startsWith(q)||ko(a.name,b.name)).slice(0,12)
-      :GROUPS.flatMap(g=>pool.filter(c=>c.group===g));
+      :pool.filter(c=>c.group).sort((a,b)=>ko(a.name,b.name));
     html=list.map(schoolHint).join('');
     if(q)html+=CD.rows.filter(r=>!K.two.includes(r.i)&&st.every(x=>r.key.includes(x))).map(r=>[rank(r),r]).sort((a,b)=>a[0]-b[0]).slice(0,40).map(([,r])=>deptHint(r)).join('');
   }
@@ -210,7 +210,7 @@ async function restore(){
     let ok=true;if(K.all||v.some(x=>x.includes('.')))try{await loadCompare()}catch{ok=false}
     if(ok&&K.all){
       K.fields=q.get('f').split(',').map(n=>CD.fields.findIndex(f=>f[0]===n)).filter(i=>i>=0);
-      K.area=[...$('#cArea').options].some(o=>o.value===q.get('in'))?q.get('in'):'';K.level=[1,2].includes(+q.get('l'))?+q.get('l'):0;
+      const area=(q.get('in')||'').replace(/^\*.+/,'*');K.area=[...$('#cArea').options].some(o=>o.value===area)?area:'';K.level=[1,2].includes(+q.get('l'))?+q.get('l'):0;
       K.order=q.has('o')&&[0,3].includes(+q.get('o'))?+q.get('o'):1;
     }else if(ok)K.two=[0,1].map(i=>{const x=v[i]||'';if(x.includes('.')){const k=CD.rows.findIndex(r=>r.h===x);return k<0?null:k}return CAMPUSES.find(c=>c.slug===x&&G.has(c.id))?.id??null});
     tab('compare');

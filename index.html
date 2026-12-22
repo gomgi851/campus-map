@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image"><!--/meta-->
 <link rel="icon" href="brand.svg">
 <link rel="preload" href="pretendard.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -25,6 +25,7 @@
 <symbol id="down" viewBox="0 0 24 24"><path d="m6.5 9.5 5.5 5.4 5.5-5.4"/></symbol>
 <symbol id="sort" viewBox="0 0 24 24"><path d="M4 6h10M4 11h7M4 16h4m10-12v15m-4-4 4 4 4-4"/></symbol>
 <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><path d="M12 11v7M12 6.4h.01"/></symbol>
 <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M9.2 9.3a2.82 2.82 0 0 1 5.6.3c0 2.2-2.8 2.2-2.8 4m0 3h.01"/></symbol>
 <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
 <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
@@ -52,7 +53,7 @@
       </div>
       <div class="filters">
         <button class="selector" data-select="region" aria-haspopup="listbox" aria-expanded="false"><svg><use href="#pin"/></svg><span>전국</span><svg><use href="#down"/></svg></button>
-        <div class="selector major"><button id="mainBtn" aria-pressed="false"><svg><use href="#star"/></svg><span>인서울 주요대학</span></button><button data-select="group" aria-haspopup="listbox" aria-label="인서울 주요대학 그룹 선택" aria-expanded="false"><svg><use href="#down"/></svg></button></div>
+        <div class="selector major"><button id="mainBtn" aria-pressed="false"><svg><use href="#star"/></svg><span>인서울 주요대학</span></button></div>
         <button class="iconbutton" id="resetBtn" title="검색 및 필터 초기화" aria-label="검색 및 필터 초기화"><svg><use href="#reset"/></svg></button>
       </div>
     </div>
@@ -78,16 +79,15 @@
     </div>
     <div id="scale"></div>
     <button id="ulleung" hidden aria-label="울릉도와 독도로 이동"></button>
-    <button id="credit">출처</button>
   </main>
   <section id="stats" hidden aria-label="학교별 전공 성적 분포">
-    <div class="statsTitle"><div><h1>전공 성적 분포 <small>2025년 1학기 · 출처 <a href="https://www.academyinfo.go.kr/" target="_blank" rel="noopener">대학알리미</a></small></h1></div></div>
+    <div class="statsTitle"><div><h1>전공 성적 분포</h1></div></div>
     <div id="gradeFilters"></div>
     <div class="above"><h2>대학 <span id="numGrades"></span></h2><div class="legend"></div></div>
     <div class="scroller"><div id="table"></div></div>
   </section>
   <section id="compare" hidden aria-label="비교">
-    <div class="statsTitle cTitle"><h1>비교 <small>2025년 1학기 · 출처 <a href="https://www.academyinfo.go.kr/" target="_blank" rel="noopener">대학알리미</a></small></h1><div id="cBar">
+    <div class="statsTitle cTitle"><h1>비교</h1><div id="cBar">
         <button class="link" id="cShare" data-share><svg><use href="#share"/></svg><span>공유</span></button>
         <button class="iconbutton" id="cReset" title="초기화" aria-label="초기화"><svg><use href="#reset"/></svg></button>
       </div></div>
@@ -95,7 +95,7 @@
     <div id="pair"><div id="versus"></div><div id="duel" aria-live="polite"></div></div>
     <div id="every" hidden>
       <div id="eTop"><div class="searchbox"><svg><use href="#search"/></svg><input id="fQuery" type="search" placeholder="학과 검색" aria-label="학과 검색" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>
-        <div id="cFilter"><select id="cArea" class="selector" aria-label="지역 또는 대학 그룹"></select><select id="cLevel" class="selector" aria-label="초등·중등"><option value="0">초등·중등</option><option value="1">초등</option><option value="2">중등</option></select><select id="cOrder" class="selector" aria-label="정렬"></select></div></div>
+        <div id="cFilter"><select id="cArea" class="selector" aria-label="지역"></select><select id="cLevel" class="selector" aria-label="초등·중등"><option value="0">초등·중등</option><option value="1">초등</option><option value="2">중등</option></select><select id="cOrder" class="selector" aria-label="정렬"></select></div></div>
       <div id="chips"></div>
       <div id="cLegend" class="legend"></div>
       <div id="cBody"></div>
@@ -103,17 +103,19 @@
   </section>
   <section id="detail" hidden aria-label="선택한 대학 정보"></section>
   <div id="tray" hidden></div>
+  <button id="credit" aria-label="자료 정보와 출처" title="정보"><svg><use href="#info"/></svg></button>
   <div id="menu" role="listbox" hidden></div>
   <div id="tip" role="status" hidden></div>
 </div>
 <dialog id="about" aria-labelledby="aboutTitle">
-  <div class="dialogTitle"><h2 id="aboutTitle">출처</h2><button class="iconbutton" aria-label="닫기"><svg><use href="#close"/></svg></button></div>
+  <div class="dialogTitle"><h2 id="aboutTitle">정보</h2><button class="iconbutton" aria-label="닫기"><svg><use href="#close"/></svg></button></div>
   <div class="dialogText">
-    <p>학교·성적: <a href="https://www.academyinfo.go.kr/" target="_blank" rel="noopener">대학알리미</a> 2026년 공시 (2025년 1학기 전공과목)</p>
+    <p><b>2025년 1학기 전공과목 성적</b></p>
+    <p>학교·성적: <a href="https://www.academyinfo.go.kr/" target="_blank" rel="noopener">대학알리미</a> 2026년 공시</p>
     <p>위치: <a href="https://www.data.go.kr/data/15138981/fileData.do" target="_blank" rel="noopener">교육부 대학교 주소기반 좌표정보</a></p>
     <p>로고: <a href="https://www.adiga.kr/" target="_blank" rel="noopener">대입정보포털 어디가</a>, 대학알리미. 권리는 각 학교에 있습니다.</p>
     <p>지도: <a href="https://sgis.kostat.go.kr" target="_blank" rel="noopener">통계청 SGIS</a> 행정동 경계(공공누리 제1유형)를 <a href="https://github.com/vuski/admdongkor" target="_blank" rel="noopener">vuski/admdongkor</a>가 가공(<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)한 자료를 병합·단순화했습니다.</p>
   </div>
 </dialog>
-<script src="regions.js?v=15"></script><script src="districts.js?v=15"></script><script src="campuses.js?v=15"></script><script src="grades.js?v=15"></script><script src="map.js?v=15"></script><script src="compare.js?v=15"></script>
+<script src="regions.js?v=17"></script><script src="districts.js?v=17"></script><script src="campuses.js?v=17"></script><script src="grades.js?v=17"></script><script src="map.js?v=17"></script><script src="compare.js?v=17"></script>
 </body></html>

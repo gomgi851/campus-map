@@ -5,7 +5,6 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const icon=n=>`<svg aria-hidden="true"><use href="#${n}"/></svg>`;
 const NAMES=['A+','A0','A-','B+','B0','B-','C+','C0','C-','D+','D0','D-','F'];
 const BANDS=[['A',0,3,1],['B',3,6,3],['C',6,9,7],['D',9,12,10],['F',12,13,12]];
-const GROUPS=['서연고','서성한이','중경외시','건동홍숙','국숭세단','광명상가'];
 for(const o of CAMPUSES)o.city=o.city.replace(/시(?=.+구$)/,'시 ');
 for(const o of DISTRICTS)o.name=o.name.replace(/^.+시(?=.+구$)/,'');
 const C=new Map(CAMPUSES.map(c=>[c.id,c])),G=new Map(GRADES.map(g=>[g.id,g]));
@@ -14,7 +13,7 @@ const pct=(a,b)=>(a/b*100).toFixed(1);
 const span=(c,a,b)=>c.slice(a,b).reduce((x,y)=>x+y,0);
 const ko=(a,b)=>a.localeCompare(b,'ko');
 const ORDERS={name:'가나다순',aplus:'A+ 높은순',a:'A+·A0·A- 총합순'};
-const S={tab:'map',q:'',region:'',major:false,group:'',order:'name',gOrder:'aplus',sel:null,open:null};
+const S={tab:'map',q:'',region:'',major:false,order:'name',gOrder:'aplus',sel:null,open:null};
 
 /* ---------- 공통 조각 ---------- */
 const logo=c=>`<div class="logo">${c&&c.logo?`<img src="${ROOT}logos/${c.logo}" alt="" loading="lazy" draggable="false">`:esc((c?c.name:'?')[0])}</div>`;
@@ -23,7 +22,7 @@ const legend=(used)=>NAMES.map((n,i)=>!used||used[i]?`<span><i style="background
 const ratioA=(g,n)=>g?span(g.counts,0,n)/g.total:-1;
 
 function match(c){
-  if(S.major&&!(c.group&&(!S.group||c.group===S.group)))return false;
+  if(S.major&&!c.group)return false;
   if(!S.major&&S.region&&c.region!==S.region)return false;
   return !S.q||(c.name+' '+c.region+' '+c.city+' '+c.address).toLowerCase().includes(S.q);
 }
@@ -65,14 +64,14 @@ let shown=[];
 function drawList(){
   shown=CAMPUSES.filter(match).sort(sorter(S.order));
   $('#number').textContent=shown.length;
-  $('#listTitle').textContent=S.major?(S.group||'인서울 주요대학'):S.region||'대학';
+  $('#listTitle').textContent=S.major?'인서울 주요대학':S.region||'대학';
   $('#schools').innerHTML=shown.map(c=>{
     const v=S.order==='name'?'':` · ${G.has(c.id)?(ratioA(G.get(c.id),S.order==='aplus'?1:3)*100).toFixed(1)+'%':'성적 없음'}`;
     return `<button class="school${c.id===S.sel?' on':''}" data-id="${c.id}">${logo(c)}<div><b>${esc(c.name)}</b><small>${esc(c.region+(c.city?' '+c.city:''))}${v}</small></div></button>`}).join('')||'<p class="empty">검색 결과 없음</p>';
 }
 function drawFilters(){
   document.querySelectorAll('[data-select=region]').forEach(b=>{b.children[1].textContent=S.region||'전국';b.classList.toggle('active',!!S.region)});
-  document.querySelectorAll('.major').forEach(d=>{d.classList.toggle('active',S.major);const b=d.firstElementChild;b.setAttribute('aria-pressed',S.major);b.querySelector('span').textContent=S.major&&S.group||'인서울 주요대학'});
+  document.querySelectorAll('.major').forEach(d=>{d.classList.toggle('active',S.major);const b=d.firstElementChild;b.setAttribute('aria-pressed',S.major)});
   $('#sortBtn span').textContent=ORDERS[S.order];$('#gSort span').textContent=ORDERS[S.gOrder];
   for(const i of [$('#query'),$('#gQuery')])if(i!==document.activeElement)i.value=S.q;
   $('#clear').hidden=!S.q;
@@ -240,11 +239,11 @@ function select(id){
   const c=C.get(id);if(!c)return;
   if(S.tab!=='map')tab('map');
   let moved=false;
-  if(!match(c)||mode()==='all'){Object.assign(S,{q:'',major:false,group:'',region:c.region});moved=true}
+  if(!match(c)||mode()==='all'){Object.assign(S,{q:'',major:false,region:c.region});moved=true}
   S.sel=id;$('#results').classList.remove('up');$('#sheetBtn').setAttribute('aria-expanded',false);
   const g=G.get(id),d=$('#detail');d.hidden=false;
   d.innerHTML=`<div class="dHead">${logo(c)}<div><h2>${esc(c.name)}</h2><p>${esc(c.owner+' · '+c.sub)}<br>${esc(c.address)}</p></div><button class="iconbutton" data-close aria-label="닫기">${icon('close')}</button></div><div class="acts">${g?schoolBtn(id):''}<button class="link" data-share>${icon('share')}<span>공유</span></button></div>`+
-   (g?`<div class="stack">${bar(g.counts,c.name)}<div class="sum">${BANDS.map(([n,a,b,i])=>`<span><i style="background:var(--g${i})"></i>${n}<b>${pct(span(g.counts,a,b),g.total)}%</b></span>`).join('')}</div><p class="src">2025년 1학기 · 출처 <a href="https://www.academyinfo.go.kr/" target="_blank" rel="noopener">대학알리미</a></p></div>${deptTools('')}<div class="legend">${legend(g.counts)}</div><div class="depts"></div>`:'<p class="empty">2025년 1학기 성적 없음</p>');
+   (g?`<div class="stack">${bar(g.counts,c.name)}<div class="sum">${BANDS.map(([n,a,b,i])=>`<span><i style="background:var(--g${i})"></i>${n}<b>${pct(span(g.counts,a,b),g.total)}%</b></span>`).join('')}</div></div>${deptTools('')}<div class="legend">${legend(g.counts)}</div><div class="depts"></div>`:'<p class="empty">2025년 1학기 성적 없음</p>');
   loadDept(id).then(x=>{
     if(S.sel!==id)return;
     if(x.web&&!d.querySelector('a.link'))d.querySelector('.acts').insertAdjacentHTML('beforeend',`<a class="link" href="${esc(x.web)}" target="_blank" rel="noopener">홈페이지</a>`);
@@ -264,7 +263,7 @@ function closeDetail(){$('#detail').hidden=true;S.sel=null;sync();document.query
 /* ---------- 성적 탭 ---------- */
 $('#gradeFilters').innerHTML=`<div class="searchbox">${icon('search')}<input id="gQuery" type="search" placeholder="대학 검색" aria-label="대학 검색" autocomplete="off"></div>
 <button class="selector" data-select="region" aria-haspopup="listbox" aria-expanded="false">${icon('pin')}<span>전국</span>${icon('down')}</button>
-<div class="selector major"><button data-major aria-pressed="false">${icon('star')}<span>인서울 주요대학</span></button><button data-select="group" aria-haspopup="listbox" aria-expanded="false" aria-label="대학 그룹 선택">${icon('down')}</button></div>
+<div class="selector major"><button data-major aria-pressed="false">${icon('star')}<span>인서울 주요대학</span></button></div>
 <button class="selector" id="gSort" data-select="gOrder" aria-haspopup="listbox" aria-expanded="false">${icon('sort')}<span></span>${icon('down')}</button>
 <button class="iconbutton" data-reset title="초기화" aria-label="초기화">${icon('reset')}</button>`;
 $('.above .legend').innerHTML=legend();
@@ -299,7 +298,7 @@ function update(refit){
   if(S.tab==='grades')return drawGrades();
   if(S.tab==='compare')return drawCompare();
   const m=mode();
-  $('#heading h1').textContent=m==='set'?(S.major?S.group||'인서울 주요대학':'검색 결과'):m==='region'?R.get(S.region).name:'전국';
+  $('#heading h1').textContent=m==='set'?(S.major?'인서울 주요대학':'검색 결과'):m==='region'?R.get(S.region).name:'전국';
   $('#backBtn').hidden=m==='all';
   $('#ulleung').hidden=!(m==='region'&&S.region==='경북');
   drawTags();
@@ -312,9 +311,9 @@ function tab(t){
   $('#navmap').toggleAttribute('aria-current',map);$('#navgrades').toggleAttribute('aria-current',t==='grades');$('#navcompare').toggleAttribute('aria-current',t==='compare');
   if(map)size();update(map);
 }
-const reset=()=>{Object.assign(S,{q:'',region:'',major:false,group:''});$('#query').value=$('#gQuery').value='';closeDetail();update(true)};
-const enter=r=>{Object.assign(S,{q:'',major:false,group:'',region:r});$('#query').value='';update(true)};
-const toggleMajor=()=>{S.major=!S.major;S.group='';if(S.major)S.region='';update(true)};
+const reset=()=>{Object.assign(S,{q:'',region:'',major:false});$('#query').value=$('#gQuery').value='';closeDetail();update(true)};
+const enter=r=>{Object.assign(S,{q:'',major:false,region:r});$('#query').value='';update(true)};
+const toggleMajor=()=>{S.major=!S.major;if(S.major)S.region='';update(true)};
 
 /* ---------- 선택 메뉴 ---------- */
 const menu=$('#menu');let opener=null;
@@ -323,9 +322,8 @@ function openMenu(b){
   const k=b.dataset.select,same=opener===b;closeMenu();if(same)return;
   const pool=S.tab==='grades'?GRADES.map(g=>C.get(g.id)||g):CAMPUSES;
   const items=k==='region'?[['','전국',pool.length],...REGIONS.map(r=>[r.r,r.r,pool.filter(c=>c.region===r.r).length])]
-    :k==='group'?[['','전체',pool.filter(c=>c.group).length],...GROUPS.map(g=>[g,g,pool.filter(c=>c.group===g).length])]
     :Object.entries(ORDERS).map(([v,n])=>[v,n,'']);
-  const cur=k==='group'&&!S.major?null:S[k];
+  const cur=S[k];
   menu.innerHTML=items.map(([v,n,c])=>`<button role="option" data-v="${v}" aria-selected="${v===cur}">${n}<small>${c}</small></button>`).join('');
   menu.hidden=false;opener=b;b.setAttribute('aria-expanded',true);
   const r=(b.closest('.selector')||b).getBoundingClientRect();
@@ -335,10 +333,9 @@ function openMenu(b){
 }
 menu.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const k=opener.dataset.select,v=b.dataset.v;closeMenu(true);
-  if(k==='region')Object.assign(S,{region:v,major:false,group:''});
-  else if(k==='group')Object.assign(S,{major:true,group:v,region:''});
+  if(k==='region')Object.assign(S,{region:v,major:false});
   else S[k]=v;
-  update(k==='region'||k==='group');
+  update(k==='region');
 };
 menu.onkeydown=e=>{const d={ArrowDown:'nextElementSibling',ArrowUp:'previousElementSibling'}[e.key];if(d){e.preventDefault();document.activeElement[d]?.focus()}if(e.key==='Tab')closeMenu()};
 
