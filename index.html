@@ -7,7 +7,7 @@
 <title>캠퍼스맵 | 전국 대학 지도</title>
 <link rel="icon" href="brand.svg">
 <link rel="preload" href="pretendard.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -29,12 +29,13 @@
 <symbol id="locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.4"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1.6"/></symbol>
 <symbol id="bar" viewBox="0 0 24 24"><path d="M4 20V10h3v10zM11 20V4h3v16zM18 20v-7h3v7z"/></symbol>
 <symbol id="star" viewBox="0 0 24 24"><path d="m12 2.7 3 6.1 6.7 1-4.85 4.7L18 21l-6-3.1L6 21l1.15-6.5L2.3 9.8 9 8.8z"/></symbol>
+<symbol id="scales" viewBox="0 0 24 24"><path d="M12 3v18M4 8v9h4V8zM16 5v12h4V5z"/></symbol>
 </defs>
 </svg>
 <div id="app">
   <header>
         <button id="brand" aria-label="캠퍼스맵 처음으로"><img alt="" src="brand.svg">캠퍼스맵</button>
-        <nav aria-label="주요 메뉴"><button id="navmap" aria-current="page"><svg><use href="#map"/></svg>대학 지도</button><button id="navgrades"><svg><use href="#bar"/></svg>전공 성적 분포</button></nav>
+        <nav aria-label="주요 메뉴"><button id="navmap" aria-current="page"><svg><use href="#map"/></svg>대학 지도</button><button id="navgrades"><svg><use href="#bar"/></svg>전공 성적 분포</button><button id="navcompare"><svg><use href="#scales"/></svg>비교</button></nav>
   </header>
   <aside aria-label="대학 탐색">
     <div class="panelTop">
@@ -78,6 +79,20 @@
     <div class="above"><h2>대학 <span id="numGrades"></span></h2><div class="legend"></div></div>
     <div class="scroller"><div id="table"></div></div>
   </section>
+  <section id="compare" hidden aria-label="비교">
+    <div class="statsTitle"><h1>비교 <small>2025년 1학기 · 출처 <a href="https://www.academyinfo.go.kr/" target="_blank" rel="noopener">대학알리미</a></small></h1></div>
+    <div id="cBar">
+      <div id="cMode" role="group" aria-label="비교 기준"><button data-mode="school">대학별</button><button data-mode="dept">학과별</button></div>
+      <div id="cSearch"><div class="searchbox"><svg><use href="#search"/></svg><input id="cQuery" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"></div><div id="hints" role="listbox" hidden></div></div>
+      <select id="cArea" class="selector" aria-label="지역 또는 대학 그룹"></select>
+      <select id="cLevel" class="selector" aria-label="초등·중등"><option value="0">초등·중등</option><option value="1">초등</option><option value="2">중등</option></select>
+      <select id="cOrder" class="selector" aria-label="정렬"></select>
+      <button class="iconbutton" id="cReset" title="초기화" aria-label="초기화"><svg><use href="#reset"/></svg></button>
+    </div>
+    <div id="chips"></div>
+    <div id="cLegend" class="legend"></div>
+    <div id="cBody"></div>
+  </section>
   <section id="detail" hidden aria-label="선택한 대학 정보"></section>
   <div id="menu" role="listbox" hidden></div>
   <div id="tip" role="status" hidden></div>
@@ -91,5 +106,5 @@
     <p>지도: <a href="https://sgis.kostat.go.kr" target="_blank" rel="noopener">통계청 SGIS</a> 행정동 경계(공공누리 제1유형)를 <a href="https://github.com/vuski/admdongkor" target="_blank" rel="noopener">vuski/admdongkor</a>가 가공(<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)한 자료를 병합·단순화했습니다.</p>
   </div>
 </dialog>
-<script src="regions.js?v=8"></script><script src="districts.js?v=8"></script><script src="campuses.js?v=8"></script><script src="grades.js?v=8"></script><script src="map.js?v=8"></script>
+<script src="regions.js?v=9"></script><script src="districts.js?v=9"></script><script src="campuses.js?v=9"></script><script src="grades.js?v=9"></script><script src="map.js?v=9"></script><script src="compare.js?v=9"></script>
 </body></html>

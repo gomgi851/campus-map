@@ -242,11 +242,11 @@ function select(id){
   if(!match(c)||mode()==='all'){Object.assign(S,{q:'',major:false,group:'',region:c.region});moved=true}
   S.sel=id;$('#results').classList.remove('up');$('#sheetBtn').setAttribute('aria-expanded',false);
   const g=G.get(id),d=$('#detail');d.hidden=false;
-  d.innerHTML=`<div class="dHead">${logo(c)}<div><h2>${esc(c.name)}</h2><p>${esc(c.owner+' · '+c.sub)}<br>${esc(c.address)}</p></div><button class="iconbutton" data-close aria-label="닫기">${icon('close')}</button></div>`+
+  d.innerHTML=`<div class="dHead">${logo(c)}<div><h2>${esc(c.name)}</h2><p>${esc(c.owner+' · '+c.sub)}<br>${esc(c.address)}</p></div>${g?`<button class="link" data-compare="${id}">비교</button>`:''}<button class="iconbutton" data-close aria-label="닫기">${icon('close')}</button></div>`+
    (g?`<div class="stack">${bar(g.counts,c.name)}<div class="sum">${BANDS.map(([n,a,b,i])=>`<span><i style="background:var(--g${i})"></i>${n}<b>${pct(span(g.counts,a,b),g.total)}%</b></span>`).join('')}</div><p class="src">2025년 1학기 · 출처 <a href="https://www.academyinfo.go.kr/" target="_blank" rel="noopener">대학알리미</a></p></div>${deptTools('')}<div class="legend">${legend(g.counts)}</div><div class="depts"></div>`:'<p class="empty">2025년 1학기 성적 없음</p>');
   loadDept(id).then(x=>{
     if(S.sel!==id)return;
-    if(x.web&&!d.querySelector('.link'))d.querySelector('[data-close]').insertAdjacentHTML('beforebegin',`<a class="link" href="${esc(x.web)}" target="_blank" rel="noopener">홈페이지</a>`);
+    if(x.web&&!d.querySelector('a.link'))d.querySelector('.dHead>.link,[data-close]').insertAdjacentHTML('beforebegin',`<a class="link" href="${esc(x.web)}" target="_blank" rel="noopener">홈페이지</a>`);
     if(g){d.querySelector('h3 span').textContent=x.rows.length;deptChart(d,x.rows)}
   }).catch(()=>{const b=d.querySelector('.depts');if(b&&S.sel===id)b.innerHTML='<p class="empty">불러오지 못했습니다</p>'});
   if(moved)update(true);
@@ -294,6 +294,7 @@ function update(refit){
   drawFilters();drawList();
   if(S.sel&&!shown.some(c=>c.id===S.sel)){S.sel=null;$('#detail').hidden=true}
   if(S.tab==='grades')return drawGrades();
+  if(S.tab==='compare')return drawCompare();
   const m=mode();
   $('#heading h1').textContent=m==='set'?(S.major?S.group||'인서울 주요대학':'검색 결과'):m==='region'?R.get(S.region).name:'전국';
   $('#backBtn').hidden=m==='all';
@@ -303,9 +304,9 @@ function update(refit){
 }
 function tab(t){
   S.tab=t;const map=t==='map';
-  $('#stage').hidden=$('aside').hidden=!map;$('#stats').hidden=map;
+  $('#stage').hidden=$('aside').hidden=!map;$('#stats').hidden=t!=='grades';$('#compare').hidden=t!=='compare';
   if(!map)$('#detail').hidden=true,S.sel=null;
-  $('#navmap').toggleAttribute('aria-current',map);$('#navgrades').toggleAttribute('aria-current',!map);
+  $('#navmap').toggleAttribute('aria-current',map);$('#navgrades').toggleAttribute('aria-current',t==='grades');$('#navcompare').toggleAttribute('aria-current',t==='compare');
   if(map)size();update(map);
 }
 const reset=()=>{Object.assign(S,{q:'',region:'',major:false,group:''});$('#query').value=$('#gQuery').value='';closeDetail();update(true)};
@@ -345,10 +346,11 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#mainBtn,[data-major]'))toggleMajor();
   else if(e.target.closest('#resetBtn,[data-reset]'))reset();
   else if(e.target.closest('[data-close]'))closeDetail();
+  else if(e.target.closest('[data-compare]'))compareSchool(e.target.closest('[data-compare]').dataset.compare);
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(!menu.hidden)closeMenu(true);else if(!$('#detail').hidden)closeDetail()}
-  if(e.key==='/'&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$(S.tab==='map'?'#query':'#gQuery').focus()}
+  if(e.key==='/'&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$({map:'#query',grades:'#gQuery',compare:'#cQuery'}[S.tab]).focus()}
 });
 let typing;const onType=e=>{const v=e.target.value.trim().toLowerCase();clearTimeout(typing);typing=setTimeout(()=>{S.q=v;update(true)},180)};
 $('#query').oninput=$('#gQuery').oninput=onType;
