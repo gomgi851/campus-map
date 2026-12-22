@@ -40,7 +40,7 @@ window.DEPT=(id,d)=>deptData.set(id,{...d,rows:d.rows.filter(r=>span(r[3],0,13)>
 function loadDept(id){
   if(deptData.has(id))return Promise.resolve(deptData.get(id));
   if(!waiting.has(id))waiting.set(id,new Promise((ok,no)=>{
-    const s=document.createElement('script');s.src=`${ROOT}departments/${id}.js`;
+    const s=document.createElement('script');s.src=`${ROOT}departments/${id}.js?v=15`;
     s.onload=()=>ok(deptData.get(id));s.onerror=()=>{waiting.delete(id);s.remove();no(new Error('load'))};
     document.head.append(s);
   }));
@@ -54,7 +54,7 @@ function deptChart(root,rows,id){
     const list=rows.map(r=>({r,t:span(r[3],0,13)})).map(o=>({...o,v:span(o.r[3],0,k)/o.t,a:span(o.r[3],0,3)/o.t})).filter(o=>!q||(o.r[0]+o.r[1]).toLowerCase().includes(q));
     list.sort((a,b)=>n?b.v-a.v||b.t-a.t:ko(a.r[0],b.r[0]));
     box.innerHTML=list.length?`<div class="axis"><span></span><div><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div><span>A 총합</span><span></span></div>`+
-      list.map(o=>`<div class="dept"><span>${esc(o.r[0])}${o.r[1]||o.t<30?`<small>${esc([o.r[1],o.t<30?o.t+'건':''].filter(Boolean).join(' · '))}</small>`:''}</span>${bar(o.r[3],o.r[0])}<b>${(o.a*100).toFixed(1)}%</b>${C.has(id)?addBtn(rowKey(id,o.r),o.r[0]):''}</div>`).join(''):'<p class="empty">검색 결과 없음</p>';
+      list.map(o=>`<div class="dept${o.r[4]?' lib':''}"><span>${esc(o.r[0])}${o.r[1]||o.t<30?`<small>${esc([o.r[1],o.t<30?o.t+'건':''].filter(Boolean).join(' · '))}</small>`:''}</span>${bar(o.r[3],o.r[0])}<b>${(o.a*100).toFixed(1)}%</b>${C.has(id)?addBtn(rowKey(id,o.r),o.r[0]):''}</div>`).join(''):'<p class="empty">검색 결과 없음</p>';
     box.scrollTop=0;
   };
   input.oninput=draw;sel.onchange=draw;draw();
