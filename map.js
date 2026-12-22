@@ -243,7 +243,7 @@ function select(id){
   S.sel=id;$('#results').classList.remove('up');$('#sheetBtn').setAttribute('aria-expanded',false);
   const g=G.get(id),d=$('#detail');d.hidden=false;
   d.innerHTML=`<div class="dHead">${logo(c)}<div><h2>${esc(c.name)}</h2><p>${esc(c.owner+' · '+c.sub)}<br>${esc(c.address)}</p></div><button class="iconbutton" data-close aria-label="닫기">${icon('close')}</button></div>`+
-   (g?`<div class="stack">${bar(g.counts,c.name)}<div class="sum">${BANDS.map(([n,a,b,i])=>`<span><i style="background:var(--g${i})"></i>${n}<b>${pct(span(g.counts,a,b),g.total)}%</b></span>`).join('')}</div></div>${deptTools('')}<div class="legend">${legend(g.counts)}</div><div class="depts"></div>`:'<p class="empty">2025년 1학기 성적 없음</p>');
+   (g?`<div class="stack">${bar(g.counts,c.name)}<div class="sum">${BANDS.map(([n,a,b,i])=>`<span><i style="background:var(--g${i})"></i>${n}<b>${pct(span(g.counts,a,b),g.total)}%</b></span>`).join('')}</div><p class="src">2025년 1학기 · 출처 <a href="https://www.academyinfo.go.kr/" target="_blank" rel="noopener">대학알리미</a></p></div>${deptTools('')}<div class="legend">${legend(g.counts)}</div><div class="depts"></div>`:'<p class="empty">2025년 1학기 성적 없음</p>');
   loadDept(id).then(x=>{
     if(S.sel!==id)return;
     if(x.web&&!d.querySelector('.link'))d.querySelector('[data-close]').insertAdjacentHTML('beforebegin',`<a class="link" href="${esc(x.web)}" target="_blank" rel="noopener">홈페이지</a>`);

@@ -133,6 +133,7 @@ button.selector:hover,.iconbutton:hover,.major:hover{border-color:#b9c4d0}
 .sum{display:flex;gap:18px;margin-top:9px;font-size:13px;color:var(--sub);flex-wrap:wrap}
 .sum b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700;margin-left:4px}
 .sum i,.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.src{margin-top:8px;font-size:12px;color:var(--sub)}
 .dTools{display:flex;align-items:center;gap:8px;padding:10px 20px;border-top:1px solid var(--line)}
 .dTools h3{font-size:14px;font-weight:700;margin-right:auto;white-space:nowrap}
 .dTools h3 span{color:var(--blue)}
