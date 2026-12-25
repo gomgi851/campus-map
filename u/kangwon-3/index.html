@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image"><!--/meta-->
 <link rel="icon" href="../../brand.svg">
 <link rel="preload" href="../../pretendard.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../style.css?v=18">
+<link rel="stylesheet" href="../../style.css?v=20">
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -40,10 +40,10 @@
 <symbol id="share" viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 7.5 12 3l4.5 4.5M5 12v7.5h14V12"/></symbol>
 </defs>
 </svg>
-<div id="app">
+<div id="app" data-tab="map">
   <header>
         <button id="brand" aria-label="캠퍼스맵 처음으로"><img alt="" src="../../brand.svg">캠퍼스맵</button>
-        <nav aria-label="주요 메뉴"><button id="navmap" aria-current="page"><svg><use href="#map"/></svg>대학 지도</button><button id="navgrades"><svg><use href="#bar"/></svg>전공 성적 분포</button><button id="navcompare"><svg><use href="#scales"/></svg>비교</button></nav>
+        <nav aria-label="주요 메뉴"><button id="navmap" aria-current="page"><svg><use href="#map"/></svg><span><i>대학 </i>지도</span></button><button id="navgrades"><svg><use href="#bar"/></svg><span><i>전공 </i>성적<i> 분포</i></span></button><button id="navfind"><svg><use href="#search"/></svg><span><i>학과 </i>찾기</span></button><button id="navcompare"><svg><use href="#scales"/></svg>비교</button></nav>
   </header>
   <aside aria-label="대학 탐색">
     <div class="panelTop">
@@ -86,6 +86,18 @@
     <div class="above"><h2>대학 <span id="numGrades"></span></h2><div class="legend"></div></div>
     <div class="scroller"><div id="table"></div></div>
   </section>
+  <section id="find" hidden aria-label="학과 찾기">
+    <h1 class="sr">학과 찾기</h1>
+    <div id="sTop">
+      <div class="searchbox"><svg><use href="#search"/></svg><input id="sQuery" type="search" placeholder="대학·학과 검색" aria-label="대학·학과 검색" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>
+      <select id="sArea" class="selector" aria-label="지역"></select><select id="sGroup" class="selector" aria-label="계열"></select><select id="sMin" class="selector" aria-label="A 총합 비율"></select><select id="sOrder" class="selector" aria-label="정렬"></select><select id="sTerm" class="selector" data-term-select aria-label="학기"></select>
+      <button id="sFav" class="selector" aria-pressed="false"><svg><use href="#star"/></svg><span>즐겨찾기</span></button>
+      <button class="iconbutton" id="sShare" title="공유" aria-label="공유" data-share><svg><use href="#share"/></svg><span></span></button>
+      <button class="iconbutton" id="sReset" title="초기화" aria-label="초기화"><svg><use href="#reset"/></svg></button>
+    </div>
+    <div id="fLegend" class="legend"></div>
+    <div id="sBody"></div>
+  </section>
   <section id="compare" hidden aria-label="비교">
     <h1 class="sr">비교</h1>
     <div class="cTitle"><div id="cMode" role="group" aria-label="비교 방식"><button data-all="0">둘이 비교</button><button data-all="1">학과별 전체 대학</button></div><div id="cBar">
@@ -95,7 +107,7 @@
     <div id="pair"><div id="versus"></div><div id="duel" aria-live="polite"></div></div>
     <div id="every" hidden>
       <div id="eTop"><div class="searchbox"><svg><use href="#search"/></svg><input id="fQuery" type="search" placeholder="학과 검색" aria-label="학과 검색" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>
-        <div id="cFilter"><select id="cArea" class="selector" aria-label="지역"></select><select id="cLevel" class="selector" aria-label="초등·중등"><option value="0">초등·중등</option><option value="1">초등</option><option value="2">중등</option></select><select id="cOrder" class="selector" aria-label="정렬"></select></div></div>
+        <div id="cFilter"><select id="cArea" class="selector" aria-label="지역"></select><select id="cLevel" class="selector" aria-label="초등·중등"><option value="0">초등·중등</option><option value="1">초등</option><option value="2">중등</option></select><select id="cOrder" class="selector" aria-label="정렬"></select><select id="cTerm" class="selector" data-term-select aria-label="학기"></select></div></div>
       <div id="chips"></div>
       <div id="cLegend" class="legend"></div>
       <div id="cBody"></div>
@@ -110,12 +122,12 @@
 <dialog id="about" aria-labelledby="aboutTitle">
   <div class="dialogTitle"><h2 id="aboutTitle">정보</h2><button class="iconbutton" aria-label="닫기"><svg><use href="#close"/></svg></button></div>
   <div class="dialogText">
-    <p><b>2025년 1학기 전공과목 성적</b></p>
+    <p><b>전공과목 성적</b><br>지도·성적: 2025년 1학기<br>찾기·비교: 2025년 1학기, 2학기</p>
     <p>학교·성적: <a href="https://www.academyinfo.go.kr/" target="_blank" rel="noopener">대학알리미</a> 2026년 공시</p>
     <p>위치: <a href="https://www.data.go.kr/data/15138981/fileData.do" target="_blank" rel="noopener">교육부 대학교 주소기반 좌표정보</a></p>
     <p>로고: <a href="https://www.adiga.kr/" target="_blank" rel="noopener">대입정보포털 어디가</a>, 대학알리미. 권리는 각 학교에 있습니다.</p>
     <p>지도: <a href="https://sgis.kostat.go.kr" target="_blank" rel="noopener">통계청 SGIS</a> 행정동 경계(공공누리 제1유형)를 <a href="https://github.com/vuski/admdongkor" target="_blank" rel="noopener">vuski/admdongkor</a>가 가공(<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)한 자료를 병합·단순화했습니다.</p>
   </div>
 </dialog>
-<script src="../../regions.js?v=18"></script><script src="../../districts.js?v=18"></script><script src="../../campuses.js?v=18"></script><script src="../../grades.js?v=18"></script><script src="../../map.js?v=18"></script><script src="../../compare.js?v=18"></script>
+<script src="../../regions.js?v=20"></script><script src="../../districts.js?v=20"></script><script src="../../campuses.js?v=20"></script><script src="../../grades.js?v=20"></script><script src="../../map.js?v=20"></script><script src="../../find.js?v=20"></script><script src="../../compare.js?v=20"></script>
 </body></html>

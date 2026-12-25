@@ -1,5 +1,6 @@
 'use strict';
 const ROOT=new URL('.',document.currentScript.src).href;
+document.querySelectorAll('link[rel=icon]').forEach(e=>e.href=e.href);document.querySelectorAll('#brand img').forEach(e=>e.src=e.src); // 주소가 바뀌어도 그림 경로가 유지되게
 const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const icon=n=>`<svg aria-hidden="true"><use href="#${n}"/></svg>`;
@@ -52,8 +53,8 @@ function deptChart(root,rows,id){
     const n=+sel.value,q=input.value.trim().toLowerCase(),k=n||1;
     const list=rows.map(r=>({r,t:span(r[3],0,13)})).map(o=>({...o,v:span(o.r[3],0,k)/o.t,a:span(o.r[3],0,3)/o.t})).filter(o=>!q||(o.r[0]+o.r[1]).toLowerCase().includes(q));
     list.sort((a,b)=>n?b.v-a.v||b.t-a.t:ko(a.r[0],b.r[0]));
-    box.innerHTML=list.length?`<div class="axis"><span></span><div><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div><span>A 총합</span><span></span></div>`+
-      list.map(o=>`<div class="dept${o.r[4]?' lib':''}"><span>${esc(o.r[0])}${o.r[1]||o.t<30?`<small>${esc([o.r[1],o.t<30?o.t+'건':''].filter(Boolean).join(' · '))}</small>`:''}</span>${bar(o.r[3],o.r[0])}<b>${(o.a*100).toFixed(1)}%</b>${C.has(id)?addBtn(rowKey(id,o.r),o.r[0]):''}</div>`).join(''):'<p class="empty">검색 결과 없음</p>';
+    box.innerHTML=list.length?`<div class="axis"><span></span><div><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div><span class="ap">A+</span><span>A 총합</span><span></span></div>`+
+      list.map(o=>`<div class="dept${o.r[4]?' lib':''}"><span>${esc(o.r[0])}${o.r[1]||o.t<30?`<small>${esc([o.r[1],o.t<30?o.t+'건':''].filter(Boolean).join(' · '))}</small>`:''}</span>${bar(o.r[3],o.r[0])}<span class="ap">${pct(o.r[3][0],o.t)}%</span><b>${(o.a*100).toFixed(1)}%</b>${C.has(id)?addBtn(rowKey(id,o.r),o.r[0]):''}</div>`).join(''):'<p class="empty">검색 결과 없음</p>';
     box.scrollTop=0;
   };
   input.oninput=draw;sel.onchange=draw;draw();
@@ -242,7 +243,7 @@ function select(id){
   if(!match(c)||mode()==='all'){Object.assign(S,{q:'',major:false,region:c.region});moved=true}
   S.sel=id;$('#results').classList.remove('up');$('#sheetBtn').setAttribute('aria-expanded',false);
   const g=G.get(id),d=$('#detail');d.hidden=false;
-  d.innerHTML=`<div class="dHead">${logo(c)}<div><h2>${esc(c.name)}</h2><p>${esc(c.owner+' · '+c.sub)}<br>${esc(c.address)}</p></div><button class="iconbutton" data-close aria-label="닫기">${icon('close')}</button></div><div class="acts">${g?schoolBtn(id):''}<button class="link" data-share>${icon('share')}<span>공유</span></button></div>`+
+  d.innerHTML=`<div class="dHead">${logo(c)}<div><h2>${esc(c.name)}</h2><p>${esc(c.owner+' · '+c.sub)}<br>${esc(c.address)}</p></div><button class="iconbutton" data-close aria-label="닫기">${icon('close')}</button></div><div class="acts">${g?schoolBtn(id):''}${g?favBtn(c.slug,c.name,'link fav'):''}<button class="link" data-share>${icon('share')}<span>공유</span></button></div>`+
    (g?`<div class="stack">${bar(g.counts,c.name)}<div class="sum">${BANDS.map(([n,a,b,i])=>`<span><i style="background:var(--g${i})"></i>${n}<b>${pct(span(g.counts,a,b),g.total)}%</b></span>`).join('')}</div></div>${deptTools('')}<div class="legend">${legend(g.counts)}</div><div class="depts"></div>`:'<p class="empty">2025년 1학기 성적 없음</p>');
   loadDept(id).then(x=>{
     if(S.sel!==id)return;
@@ -297,6 +298,7 @@ function update(refit){
   if(S.sel&&!shown.some(c=>c.id===S.sel)){S.sel=null;$('#detail').hidden=true}
   if(S.tab==='grades')return drawGrades();
   if(S.tab==='compare')return drawCompare();
+  if(S.tab==='find')return drawFind();
   const m=mode();
   $('#heading h1').textContent=m==='set'?(S.major?'인서울 주요대학':'검색 결과'):m==='region'?R.get(S.region).name:'전국';
   $('#backBtn').hidden=m==='all';
@@ -305,7 +307,7 @@ function update(refit){
   if(refit)fit();else{layout();render()}
 }
 function tab(t){
-  S.tab=t;const map=t==='map';
+  S.tab=t;const map=t==='map';$('#app').dataset.tab=t;$('#find').hidden=t!=='find';$('#navfind').toggleAttribute('aria-current',t==='find');
   $('#stage').hidden=$('aside').hidden=!map;$('#stats').hidden=t!=='grades';$('#compare').hidden=t!=='compare';
   if(!map)$('#detail').hidden=true,S.sel=null;
   $('#navmap').toggleAttribute('aria-current',map);$('#navgrades').toggleAttribute('aria-current',t==='grades');$('#navcompare').toggleAttribute('aria-current',t==='compare');
@@ -349,7 +351,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(!menu.hidden)closeMenu(true);else if(!$('#detail').hidden)closeDetail()}
-  if(e.key==='/'&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$({map:'#query',grades:'#gQuery',compare:'#versus input'}[S.tab])?.focus()}
+  if(e.key==='/'&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$({map:'#query',grades:'#gQuery',compare:'#versus input',find:'#sQuery'}[S.tab])?.focus()}
 });
 let typing;const onType=e=>{const v=e.target.value.trim().toLowerCase();clearTimeout(typing);typing=setTimeout(()=>{S.q=v;update(true)},180)};
 $('#query').oninput=$('#gQuery').oninput=onType;
@@ -361,6 +363,12 @@ $('#navmap').onclick=()=>S.tab!=='map'&&tab('map');$('#navgrades').onclick=()=>S
 $('#backBtn').onclick=reset;$('#fitBtn').onclick=()=>fit();
 $('#ulleung').onclick=()=>fitBox([262,92,351,128]);
 $('#in').onclick=()=>go(...zoom(1.6));$('#out').onclick=()=>go(...zoom(1/1.6));
+/* 정보 버튼: 목록을 가리는 화면에서는 맨 아래까지 내렸을 때만 보인다 */
+let creditQ=0;const credit=()=>{creditQ||=requestAnimationFrame(()=>{creditQ=0;
+  const d=!$('#detail').hidden,b=d?$('#detail .depts'):S.tab==='map'?null:$({grades:'#stats',find:'#find',compare:'#compare'}[S.tab]);
+  $('#credit').classList.toggle('off',!!b&&(d||innerWidth<1360)&&b.scrollHeight-b.scrollTop-b.clientHeight>8);
+})};
+addEventListener('scroll',credit,true);addEventListener('resize',credit);new MutationObserver(credit).observe($('#app'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
 $('#credit').onclick=()=>$('#about').showModal();
 $('#about').onclick=e=>{if(e.target===e.currentTarget||e.target.closest('.iconbutton'))$('#about').close()};
 
