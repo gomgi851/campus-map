@@ -169,6 +169,8 @@ button.selector:hover,.iconbutton:hover,.major:hover{border-color:#b9c4d0}
 .gHead{position:sticky;top:0;background:#fff;z-index:2;height:34px;font-size:12px;font-weight:650;color:var(--sub);border-bottom:1px solid var(--line)}
 .gHead span:nth-child(n+3){text-align:right}
 .gRow>button{padding:9px 0;min-height:60px}
+.gHead button{display:inline-flex;align-items:center;gap:2px;font-weight:650;color:inherit}.gHead button:hover,.gHead [aria-pressed=true]{color:var(--blueInk)}.gHead button svg{width:12px;height:12px}.gHead.low button svg{transform:rotate(180deg)}
+.gRow.avg>div{display:grid;grid-template-columns:minmax(190px,260px) minmax(0,1fr) 62px 62px 84px 20px;gap:16px;align-items:center;min-height:44px}.avg{background:var(--blueSoft)}.aRow.avg{min-height:44px}.gRow.avg b{padding-left:14px}.avg .num{font-weight:650}
 .gRow>button:hover{background:var(--soft)}
 .gRow>button:focus-visible{outline-offset:-2px}
 .gRow .bar{height:20px}

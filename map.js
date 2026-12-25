@@ -8,12 +8,19 @@ const NAMES=['A+','A0','A-','B+','B0','B-','C+','C0','C-','D+','D0','D-','F'];
 const BANDS=[['A',0,3,1],['B',3,6,3],['C',6,9,7],['D',9,12,10],['F',12,13,12]];
 for(const o of CAMPUSES)o.city=o.city.replace(/시(?=.+구$)/,'시 ');
 for(const o of DISTRICTS)o.name=o.name.replace(/^.+시(?=.+구$)/,'');
+/* 검색: 초성(ㅅㅇㄷ)과 줄임말(연대)도 찾는다 */
+const NICK={'연세대':'연대','고려대':'고대','성균관대':'성대','한국외국어대':'외대 한국외대','이화여자대':'이대 이화여대','서울시립대':'시립대','중앙대':'중대','건국대':'건대','홍익대':'홍대','동국대':'동대','숙명여자대':'숙대 숙명여대','서울과학기술대':'과기대 서울과기대','한국과학기술원':'카이스트 kaist','울산과학기술원':'유니스트 unist','광주과학기술원':'지스트 gist','대구경북과학기술원':'디지스트 dgist','포항공과대':'포스텍 postech','한국에너지공과대':'켄텍 kentech','한국예술종합':'한예종','한국체육대':'한체대','한국항공대':'항공대 항대','한국교원대':'교원대','동덕여자대':'동덕여대','덕성여자대':'덕성여대','성신여자대':'성신여대','서울여자대':'서울여대','부산외국어대':'부산외대','한국기술교육대':'코리아텍 한기대'};
+for(const c of CAMPUSES){const k=Object.keys(NICK).find(k=>c.name.startsWith(k));c.find=(c.name+(k?' '+NICK[k]:'')).toLowerCase()}
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',choOf=new Map();
+const cho=t=>{let v=choOf.get(t);if(v===undefined){v=t.replace(/[가-힣]/g,x=>CHO[(x.charCodeAt(0)-44032)/588|0]);choOf.set(t,v)}return v};
+const has=(t,w)=>/^[ㄱ-ㅎ]+$/.test(w)?cho(t).includes(w):t.includes(w);
 const C=new Map(CAMPUSES.map(c=>[c.id,c])),G=new Map(GRADES.map(g=>[g.id,g]));
 const R=new Map(REGIONS.map(r=>[r.r,r]));
 const pct=(a,b)=>(a/b*100).toFixed(1);
 const span=(c,a,b)=>c.slice(a,b).reduce((x,y)=>x+y,0);
 const ko=(a,b)=>a.localeCompare(b,'ko');
-const ORDERS={name:'가나다순',aplus:'A+ 높은순',a:'A+·A0·A- 총합순'};
+const ORDERS={name:'가나다순',aplus:'A+ 높은순',a:'A+·A0·A- 총합순',aplusLow:'A+ 낮은순',aLow:'A 총합 낮은순',total:'성적 건수순'};
+const sortBtn=(v,name,cur)=>`<button data-sort="${v}" aria-pressed="${Math.abs(cur)===v}">${name}${Math.abs(cur)===v?icon('down'):''}</button>`;
 const S={tab:'map',q:'',region:'',major:false,order:'name',gOrder:'aplus',sel:null,open:null};
 
 /* ---------- 공통 조각 ---------- */
@@ -25,12 +32,13 @@ const ratioA=(g,n)=>g?span(g.counts,0,n)/g.total:-1;
 function match(c){
   if(S.major&&!c.group)return false;
   if(!S.major&&S.region&&c.region!==S.region)return false;
-  return !S.q||(c.name+' '+c.region+' '+c.city+' '+c.address).toLowerCase().includes(S.q);
+  return !S.q||has(c.find||c.name.toLowerCase(),S.q)||(c.region+' '+c.city+' '+c.address).toLowerCase().includes(S.q);
 }
 function sorter(o){
   if(o==='name')return (a,b)=>ko(a.name,b.name);
-  const n=o==='aplus'?1:3;
-  return (a,b)=>ratioA(G.get(b.id),n)-ratioA(G.get(a.id),n)||ko(a.name,b.name);
+  if(o==='total')return (a,b)=>(G.get(b.id)?.total||0)-(G.get(a.id)?.total||0);
+  const n=o.startsWith('aplus')?1:3,low=o.endsWith('Low');
+  return (a,b)=>{const x=ratioA(G.get(a.id),n),y=ratioA(G.get(b.id),n);return (x<0)-(y<0)||(low?x-y:y-x)||ko(a.name,b.name)};
 }
 
 /* ---------- 학과 데이터 ---------- */
@@ -268,11 +276,13 @@ $('#gradeFilters').innerHTML=`<div class="searchbox">${icon('search')}<input id=
 <button class="selector" id="gSort" data-select="gOrder" aria-haspopup="listbox" aria-expanded="false">${icon('sort')}<span></span>${icon('down')}</button>
 <button class="iconbutton" data-reset title="초기화" aria-label="초기화">${icon('reset')}</button>`;
 $('.above .legend').innerHTML=legend();
+/* 목록 맨 위의 평균 줄 */
+const avgRow=ks=>{const k=ks.reduce((s,k)=>s.map((v,i)=>v+k[i]),Array(13).fill(0)),t=span(k,0,13);return `<div class="gRow avg"><div><b>평균</b>${bar(k,'평균')}<span class="num">${pct(k[0],t)}%</span><span class="num">${pct(span(k,0,3),t)}%</span><span class="num">${t.toLocaleString()}</span><span></span></div></div>`};
 const gName=g=>C.has(g.id)?C.get(g.id).name:g.raw+' (폐교)';
 function drawGrades(){
   const list=GRADES.map(g=>({g,id:g.id,name:gName(g),c:C.get(g.id)})).filter(o=>match(o.c||{name:o.name,region:o.g.region,city:'',address:'',group:''})).sort(sorter(S.gOrder));
   $('#numGrades').textContent=list.length;
-  $('#table').innerHTML=list.length?`<div class="gHead"><span>대학</span><span></span><span>A+</span><span>A 총합</span><span>성적 건수</span><span></span></div>`+list.map(({g,name,c})=>
+  $('#table').innerHTML=list.length?`<div class="gHead${S.gOrder.endsWith('Low')?' low':''}"><span>대학</span><span></span>${[[1,'A+'],[3,'A 총합'],[4,'성적 건수']].map(([v,t])=>`<span>${sortBtn(v,t,{aplus:1,aplusLow:1,a:3,aLow:3,total:4}[S.gOrder]||0)}</span>`).join('')}<span></span></div>`+(list.length>1?avgRow(list.map(o=>o.g.counts)):'')+list.map(({g,name,c})=>
    `<div class="gRow" data-g="${g.id}"><button aria-expanded="false"><div class="who">${logo(c||{name})}<div><b>${esc(name)}</b><small>${esc((c||g).region)}</small></div></div>${bar(g.counts,name)}<span class="num key">${pct(g.counts[0],g.total)}%</span><span class="num">${pct(span(g.counts,0,3),g.total)}%</span><span class="num">${g.total.toLocaleString()}</span>${icon('down')}</button></div>`).join(''):'<p class="empty">검색 결과 없음</p>';
   if(S.open){const r=$(`.gRow[data-g="${S.open}"]`);if(r)expand(r);else S.open=null}
 }
@@ -284,6 +294,7 @@ function expand(row){
   loadDept(id).then(x=>{m.querySelector('h3 span').textContent=x.rows.length;deptChart(m,x.rows,id)}).catch(()=>{m.querySelector('.depts').innerHTML='<p class="empty">불러오지 못했습니다</p>'});
 }
 $('#table').onclick=e=>{
+  const so=e.target.closest('[data-sort]');if(so){const v=so.dataset.sort;S.gOrder=v==='4'?'total':v==='1'?(S.gOrder==='aplus'?'aplusLow':'aplus'):(S.gOrder==='a'?'aLow':'a');return update()}
   const to=e.target.closest('[data-map]');if(to)return select(to.dataset.map);
   const b=e.target.closest('.gRow>button');if(!b)return;
   const row=b.parentNode,was=row.classList.contains('open');
@@ -324,7 +335,7 @@ function openMenu(b){
   const k=b.dataset.select,same=opener===b;closeMenu();if(same)return;
   const pool=S.tab==='grades'?GRADES.map(g=>C.get(g.id)||g):CAMPUSES;
   const items=k==='region'?[['','전국',pool.length],...REGIONS.map(r=>[r.r,r.r,pool.filter(c=>c.region===r.r).length])]
-    :Object.entries(ORDERS).map(([v,n])=>[v,n,'']);
+    :Object.entries(ORDERS).slice(0,k==='order'?3:9).map(([v,n])=>[v,n,'']);
   const cur=S[k];
   menu.innerHTML=items.map(([v,n,c])=>`<button role="option" data-v="${v}" aria-selected="${v===cur}">${n}<small>${c}</small></button>`).join('');
   menu.hidden=false;opener=b;b.setAttribute('aria-expanded',true);

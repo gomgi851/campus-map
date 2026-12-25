@@ -6,7 +6,7 @@ let CD=null,cdWait=null,ready=false;
 // 학기 전환: 2학기를 고르면 CD.rows의 인원을 2학기 것으로 바꿔 끼운다. 자료가 없으면 t=0
 let TERM=1,T2=null,t2Wait=null;const NONE=Array(13).fill(0);
 window.TERM2=d=>{T2=d};
-window.COMPARE=d=>{CD=d;d.rows.forEach((r,i)=>{r.i=i;r.h=rowKey(r[0],r);r.t=span(r[3],0,13);r.c=C.get(r[0]);r.dept=[r[1],r[2],...r[4].slice(0,1).map(f=>d.fields[f][0]+' '+d.fields[f][2])].join(' ').toLowerCase();r.key=r.c.name.toLowerCase()+' '+r.dept})};
+window.COMPARE=d=>{CD=d;d.rows.forEach((r,i)=>{r.i=i;r.h=rowKey(r[0],r);r.t=span(r[3],0,13);r.c=C.get(r[0]);r.dept=[r[1],r[2],...r[4].slice(0,1).map(f=>d.fields[f][0]+' '+d.fields[f][2])].join(' ').toLowerCase();r.key=r.c.find+' '+r.dept})};
 function loadCompare(){
   if(CD)return Promise.resolve();
   return cdWait||=new Promise((ok,no)=>{const s=document.createElement('script');s.src=ROOT+'compare-data.js?v=11';s.onload=ok;s.onerror=()=>{cdWait=null;s.remove();no()};document.head.append(s)});
@@ -69,7 +69,7 @@ function drawCompare(focus){
 function put(v){const i=K.two.indexOf(v);if(i>=0)K.two[i]=null;else{const e=K.two.indexOf(null),n=e<0?1:e;K.two[n]=v;K.half[n]=null}}
 
 /* 한 계열을 모든 대학에서 */
-$('#cOrder').innerHTML='<option value="1">A+ 높은순</option><option value="3">A+·A0·A- 총합순</option><option value="0">가나다순</option>';
+$('#cOrder').innerHTML=SORTS;
 $('#cArea').innerHTML=`<option value="">전국</option><option value="*">인서울 주요대학</option>${REGIONS.map(r=>`<option>${r.r}</option>`).join('')}`;
 const inArea=(c,a=K.area)=>!a||(a==='*'?!!c.group:c.region===a);$('#cTerm').innerHTML=TERMS;
 const chip=(i,cls,ic)=>`<button class="chip ${cls}" data-field="${i}" aria-pressed="${cls==='on'}">${ic==='plus'?icon(ic):''}${esc(CD.fields[i][0])}${ic==='close'?icon(ic):''}</button>`;
@@ -94,7 +94,7 @@ function drawAll(){
   $('#cLevel').hidden=!two&&!K.level;$('#cLevel').value=K.level;$('#cOrder').value=K.order;$('#cArea').value=K.area;$('#cTerm').value=TERM;
   if(K.level)l=l.filter(r=>r[5]===K.level);
   const n=K.order;l.sort(byOrder(n));
-  box.innerHTML=l.length?headHtml(new Set(l.map(r=>r[0])).size,l.length)+l.map((r,i)=>rowHtml(rowOf(r),n&&r.t>=30?i+1:'',n)).join(''):'<p class="empty">결과 없음</p>';
+  box.innerHTML=l.length?headHtml(new Set(l.map(r=>r[0])).size,l.length,n)+avgList(l)+l.map((r,i)=>rowHtml(rowOf(r),n&&r.t>=30?i+1:'',n)).join(''):'<p class="empty">결과 없음</p>';
 }
 $('#every').onclick=e=>{
   const b=e.target.closest('[data-field]');if(!b)return;const i=+b.dataset.field,k=K.fields.indexOf(i);
@@ -121,13 +121,13 @@ function suggest(input){
   const w=q.split(/\s+/).filter(Boolean),st=w.map(stem),last=w.at(-1)||'',lastS=st.at(-1)||'';
   const rank=r=>{const t=r[1].toLowerCase();return t.startsWith(last)?0:t.includes(last)?1:t.startsWith(lastS+'학')?2:t.startsWith(lastS)?3:t.includes(lastS)?4:5};
   let html='';
-  if(half)html=(q||K.two.includes(half)?'':`<button role="option" class="whole" data-whole="${half}"><div><b>대학 전체</b></div></button>`)+CD.rows.filter(r=>r[0]===half&&!K.two.includes(r.i)&&st.every(x=>r.dept.includes(x))).sort((a,b)=>rank(a)-rank(b)||ko(a[1],b[1])).map(r=>deptHint(r,true)).join('');
+  if(half)html=(q||K.two.includes(half)?'':`<button role="option" class="whole" data-whole="${half}"><div><b>대학 전체</b></div></button>`)+CD.rows.filter(r=>r[0]===half&&!K.two.includes(r.i)&&st.every(x=>has(r.dept,x))).sort((a,b)=>rank(a)-rank(b)||ko(a[1],b[1])).map(r=>deptHint(r,true)).join('');
   else{
     const pool=CAMPUSES.filter(c=>G.has(c.id));
-    const list=q?pool.filter(c=>c.name.toLowerCase().includes(q)).sort((a,b)=>b.name.toLowerCase().startsWith(q)-a.name.toLowerCase().startsWith(q)||ko(a.name,b.name)).slice(0,12)
+    const list=q?pool.filter(c=>has(c.find,q)).sort((a,b)=>b.name.toLowerCase().startsWith(q)-a.name.toLowerCase().startsWith(q)||ko(a.name,b.name)).slice(0,12)
       :pool.filter(c=>c.group).sort((a,b)=>ko(a.name,b.name));
     html=list.map(schoolHint).join('');
-    if(q)html+=CD.rows.filter(r=>!K.two.includes(r.i)&&st.every(x=>r.key.includes(x))).map(r=>[rank(r),r]).sort((a,b)=>a[0]-b[0]).slice(0,40).map(([,r])=>deptHint(r)).join('');
+    if(q)html+=CD.rows.filter(r=>!K.two.includes(r.i)&&st.every(x=>has(r.key,x))).map(r=>[rank(r),r]).sort((a,b)=>a[0]-b[0]).slice(0,40).map(([,r])=>deptHint(r)).join('');
   }
   box.innerHTML=html||'<p class="empty">검색 결과 없음</p>';box.hidden=false;box.scrollTop=0;
 }
@@ -236,7 +236,7 @@ async function restore(){
     if(ok&&K.all){
       K.fields=q.get('f').split(',').map(n=>CD.fields.findIndex(f=>f[0]===n)).filter(i=>i>=0);
       const area=(q.get('in')||'').replace(/^\*.+/,'*');K.area=[...$('#cArea').options].some(o=>o.value===area)?area:'';K.level=[1,2].includes(+q.get('l'))?+q.get('l'):0;
-      K.order=q.has('o')&&[0,3].includes(+q.get('o'))?+q.get('o'):1;
+      K.order=[...$('#cOrder').options].some(o=>o.value===q.get('o'))?+q.get('o'):1;
     }else if(ok)K.two=[0,1].map(i=>{const x=v[i]||'';if(x.includes('.')){const k=CD.rows.findIndex(r=>r.h===x);return k<0?null:k}return CAMPUSES.find(c=>c.slug===x&&G.has(c.id))?.id??null});
     tab('compare');
   }
